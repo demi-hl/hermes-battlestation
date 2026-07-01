@@ -148,8 +148,26 @@ export function ContextBar() {
   }, []);
   useEffect(() => { loadEffort(); }, [loadEffort]);
 
-  const ctxTotal = contextUsage?.total ?? contextWindowFor(model.id);
-  const ctxUsed = contextUsage?.used ?? 0;
+  // Fallback usage: when opened as a DASHBOARD (no in-app chat thread bound),
+  // `contextUsage` is null and the meter would freeze at 0. Bind it to the live
+  // active session's usage from the threads poll (same numbers the Sessions list
+  // shows) so the meter reflects the running agent, not just in-app turns.
+  const threadsPoll = usePolling<{
+    threads?: { sessionTitle?: string; usage?: { used: number; total: number } | null }[];
+  }>("/api/chat/threads", 15_000);
+  const fallbackUsage = useMemo(() => {
+    const ts = threadsPoll.data?.threads ?? [];
+    const withUsage = ts.filter((t) => t.usage && t.usage.used > 0);
+    if (withUsage.length === 0) return null;
+    // Prefer the general thread; else the busiest (most-used) session.
+    const general = withUsage.find((t) => (t.sessionTitle ?? "").includes("general"));
+    const pick = general ?? withUsage.reduce((a, b) => (b.usage!.used > a.usage!.used ? b : a));
+    return pick.usage ?? null;
+  }, [threadsPoll.data]);
+
+  const resolvedUsage = contextUsage ?? fallbackUsage;
+  const ctxTotal = resolvedUsage?.total ?? contextWindowFor(model.id);
+  const ctxUsed = resolvedUsage?.used ?? 0;
   const pct = ctxTotal > 0 ? Math.min(100, Math.round((ctxUsed / ctxTotal) * 100)) : 0;
   const petState: PetState = petBeat ?? (effectiveTurnStart != null ? "run" : "idle");
 
