@@ -292,7 +292,9 @@ body {
   font-family: var(--font-rules-expanded);
 }
 @utility font-mono-ui {
-  font-family: var(--theme-font-mono);
+  /* Unified to the brand sans (2026-07: DEMI flagged mixed SF Mono/Collapse as
+     inconsistent). True code surfaces use `font-mono`, which stays monospace. */
+  font-family: var(--theme-font-sans);
 }
 /* Brand display style — opt-in uppercase + tracking. Compose with a font
    utility (e.g. `text-display font-mondwest`) on chrome only, never body. */

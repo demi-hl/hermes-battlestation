@@ -39,6 +39,8 @@ export interface ModelOption {
 const PROVIDER = process.env.NEXT_PUBLIC_MODEL_PROVIDER ?? "anthropic";
 
 export const DEFAULT_MODELS: ModelOption[] = [
+  { id: "claude-fable-5", label: "Fable 5", provider: PROVIDER },
+  { id: "claude-sonnet-5", label: "Sonnet 5", provider: PROVIDER },
   { id: "claude-opus-4-8", label: "Opus 4.8", provider: PROVIDER },
   { id: "claude-sonnet-4-6", label: "Sonnet 4.6", provider: PROVIDER },
   { id: "claude-haiku-4-5", label: "Haiku 4.5", provider: PROVIDER },
@@ -194,11 +196,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  // Model selection
-  const [modelId, setModelId] = useState<string>(() => {
-    if (typeof window === "undefined") return DEFAULT_MODEL_ID;
-    return localStorage.getItem(MODEL_STORAGE_KEY) ?? DEFAULT_MODEL_ID;
-  });
+  // Model selection — init with the default and hydrate the stored value in an
+  // effect. Reading localStorage inside the useState initializer makes the
+  // client's first render diverge from the SSR HTML (React #418) on any phone
+  // with a stored selection.
+  const [modelId, setModelId] = useState<string>(DEFAULT_MODEL_ID);
+
+  useEffect(() => {
+    const stored = localStorage.getItem(MODEL_STORAGE_KEY);
+    if (stored) setModelId(stored);
+  }, []);
 
   const setModel = useCallback((id: string) => {
     setModelId(id);
@@ -216,10 +223,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // Profiles — loaded live from /api/profiles (the real `hermes profile list`).
   // Falls back to DEFAULT_PROFILES only if the API is unreachable.
   const [profiles, setProfiles] = useState<AgentProfile[]>(DEFAULT_PROFILES);
-  const [activeProfileId, setActiveProfileId] = useState<string>(() => {
-    if (typeof window === "undefined") return "default";
-    return localStorage.getItem(PROFILE_STORAGE_KEY) ?? "default";
-  });
+  const [activeProfileId, setActiveProfileId] = useState<string>("default");
+
+  useEffect(() => {
+    const stored = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (stored) setActiveProfileId(stored);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -298,7 +307,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [activeProfile, setModel]);
 
   // Repo avatars
-  const [repoAvatars, setRepoAvatarsState] = useState<Record<string, RepoAvatar>>(loadAvatars);
+  const [repoAvatars, setRepoAvatarsState] = useState<Record<string, RepoAvatar>>({});
+
+  useEffect(() => {
+    setRepoAvatarsState(loadAvatars());
+  }, []);
   const setRepoAvatar = useCallback((repo: string, avatar: RepoAvatar) => {
     setRepoAvatarsState((prev) => {
       const next = { ...prev, [repo]: avatar };
