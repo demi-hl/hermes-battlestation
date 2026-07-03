@@ -10,6 +10,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Pin the tracing/workspace root to THIS package. Without it Next infers the
+  // root from the outermost lockfile it finds — a stray lockfile in a parent
+  // dir (seen on the Mac) makes standalone emit nested
+  // `standalone/<path>/server.js` instead of `standalone/server.js`, and the
+  // packaged Electron app can't find its server.
+  outputFileTracingRoot: __dirname,
   // node-pty is a native addon (Terminal pane PTY) — keep it a runtime require
   // so the build never tries to bundle the .node binary. Electron rebuilds it
   // against its own ABI via @electron/rebuild (see package.json postinstall).
