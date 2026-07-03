@@ -174,6 +174,24 @@ function freePort() {
   });
 }
 
+// Stable port so a paired phone's saved URL survives relaunches. Prefer 9119
+// (or BATTLESTATION_PORT), fall back to an ephemeral port only if it's taken —
+// pairing would break on rotation, so stability matters more than the number.
+function pickPort() {
+  const want =
+    parseInt(process.env.BATTLESTATION_PORT || "", 10) ||
+    parseInt(loadUserEnv().BATTLESTATION_PORT || "", 10) ||
+    9119;
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.once("error", () => resolve(freePort()));
+    srv.listen(want, "0.0.0.0", () => {
+      srv.close(() => resolve(want));
+    });
+  });
+}
+
 function waitForServer(port, timeoutMs = 30000) {
   const start = Date.now();
   return new Promise((resolve, reject) => {
@@ -206,11 +224,17 @@ function waitForServer(port, timeoutMs = 30000) {
 }
 
 async function startServer() {
-  const port = await freePort();
   const entry = serverEntry();
   const cwd = path.dirname(entry);
   ensureToken(); // first-run: mint+persist a loopback token if none exists yet
   const userEnv = loadUserEnv();
+  const port = await pickPort();
+  // Bind the LAN/tailnet interface ONLY when a token exists to gate it; the
+  // middleware fails closed for tokenless non-loopback, but don't even expose
+  // the listener without a shared secret.
+  const hasToken = Boolean(
+    (process.env.BATTLESTATION_TOKEN || userEnv.BATTLESTATION_TOKEN || "").trim(),
+  );
   serverProc = spawn(process.execPath, [entry], {
     cwd,
     env: {
@@ -219,7 +243,7 @@ async function startServer() {
       ...userEnv,
       ...process.env,
       PORT: String(port),
-      HOSTNAME: "127.0.0.1",
+      HOSTNAME: hasToken ? "0.0.0.0" : "127.0.0.1",
       NODE_ENV: "production",
       // ELECTRON_RUN_AS_NODE lets us run the bundled node, not a second Electron.
       ELECTRON_RUN_AS_NODE: "1",

@@ -99,6 +99,27 @@
   }
   button.connect:hover { opacity: 0.9; }
   button.connect:disabled { opacity: 0.4; cursor: default; }
+  button.connect.secondary {
+    background: transparent; color: var(--peach);
+    border: 1px solid var(--line); height: 46px; font-size: 15px;
+  }
+  button.connect.secondary:hover { border-color: var(--peach); opacity: 1; }
+  .hint {
+    font-size: 11.5px; line-height: 1.55; color: var(--peach-dim);
+    text-align: center; margin-top: 10px;
+  }
+  .hint code {
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    font-size: 10.5px; color: var(--peach);
+  }
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 26px 0 20px; color: var(--peach-dim);
+    font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase;
+  }
+  .divider::before, .divider::after {
+    content: ""; flex: 1; height: 1px; background: var(--peach-faint);
+  }
   .error { color: var(--danger); font-size: 12px; line-height: 1.5; min-height: 18px; margin-top: 14px; }
   .local {
     margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--peach-faint);
@@ -117,8 +138,13 @@
       <div class="mark"></div>
       <div class="word">BATTLESTATION</div>
     </div>
-    <h1>Connect to your Hermes</h1>
-    <p class="lead">Paste a pairing link from your box (run <code>cd hermes-battlestation && npm run pair</code> on it). Same profiles and sessions, mirrored across every device. Nothing is baked into this app.</p>
+    <h1>Where does your Hermes run?</h1>
+    <p class="lead">Battlestation is the cockpit for your Hermes agent. Run everything right here, or connect to a box you already have. Same profiles and sessions, mirrored across every device.</p>
+
+    <button class="connect" id="useLocal">Run on this machine</button>
+    <p class="hint">Starts your own private server. Pair your phone later from Settings with one scan.</p>
+
+    <div class="divider"><span>or connect to a box you already run</span></div>
 
     <div class="field">
       <label for="pair">Pairing link</label>
@@ -126,12 +152,9 @@
         placeholder="battlestation://connect?url=...&token=..." />
     </div>
 
-    <button class="connect" id="go">Connect</button>
+    <button class="connect secondary" id="go">Connect</button>
     <div class="error" id="err"></div>
-
-    <div class="local">
-      <a id="useLocal">Use a local server on this machine instead</a>
-    </div>
+    <p class="hint" style="margin-top:10px">Get the link from the box: open its dashboard, Settings, Link a device — or run <code>npm run pair</code> on it.</p>
   </div>
 
   <script>
@@ -164,7 +187,7 @@
       err.textContent = "";
       const parsed = parsePairing(pair.value);
       if (!parsed || !parsed.url) {
-        err.textContent = "That doesn't look like a pairing link. Run 'cd hermes-battlestation && npm run pair' on your box and paste the link.";
+        err.textContent = "That doesn't look like a pairing link. On the box: open its dashboard, Settings, Link a device — and copy the link there.";
         return;
       }
       $("go").disabled = true;
@@ -191,9 +214,8 @@
     (async () => {
       try {
         const cur = await window.battlestation.current();
-        if (cur && cur.url) pair.value = cur.url;
+        if (cur && cur.url) { pair.value = cur.url; pair.focus(); }
       } catch {}
-      pair.focus();
     })();
   </script>
 </body>

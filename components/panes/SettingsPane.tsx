@@ -95,9 +95,9 @@ export function SettingsPane() {
         />
         <Row
           icon={QrIcon}
-          label="Link a device"
+          label="Pair a device"
           value="QR"
-          hint="Scan from a new phone to sign in"
+          hint="One scan pairs a new phone with this box"
           onClick={() => {
             haptic(10);
             setLinkOpen(true);
@@ -443,28 +443,43 @@ function CheckIconInline() {
 }
 
 // Link a device — fetches /api/link (server reads its own URL+token, returns a
-// data-URL QR). Scanning it on a new phone opens the app already signed in.
+// data-URL QR). Scanning it with the phone camera opens the Battlestation app
+// already paired; the web QR is the browser/PWA fallback.
 function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [qr, setQr] = useState<string | null>(null);
+  const [qrApp, setQrApp] = useState<string | null>(null);
   const [url, setUrl] = useState<string>("");
   const [token, setToken] = useState<string>("");
   const [hasToken, setHasToken] = useState(true);
+  const [tailnet, setTailnet] = useState(false);
+  const [loopbackOnly, setLoopbackOnly] = useState(false);
   const [copied, setCopied] = useState<"token" | "link" | null>(null);
   const [err, setErr] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setQr(null);
+    setQrApp(null);
     setErr(false);
     setCopied(null);
     fetch("/api/link", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: { qr: string; url: string; token: string; hasToken: boolean }) => {
-        setQr(d.qr);
-        setUrl(d.url);
-        setToken(d.token ?? "");
-        setHasToken(d.hasToken);
-      })
+      .then(
+        (d: {
+          qr: string;
+          qrApp?: string;
+          url: string;
+          token: string;
+          hasToken: boolean;
+          tailnet?: boolean;
+          loopbackOnly?: boolean;
+        }) => {
+          setQrApp(d.qrApp ?? d.qr);
+          setUrl(d.url);
+          setToken(d.token ?? "");
+          setHasToken(d.hasToken);
+          setTailnet(Boolean(d.tailnet));
+          setLoopbackOnly(Boolean(d.loopbackOnly));
+        },
+      )
       .catch(() => setErr(true));
   }, [open]);
 
@@ -476,23 +491,22 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title="Link a device">
+    <Sheet open={open} onClose={onClose} title="Pair a device">
       <div className="flex flex-col items-center gap-4 px-3 pb-4 pt-1 text-center">
         <p className="text-[0.8rem] leading-relaxed text-text-tertiary">
-          Scan with a new phone&apos;s camera to open the app already signed in.
-          The device needs to reach this box (Tailscale on, same network, or your
-          tunnel).
+          Point your phone&apos;s camera at the code. It opens the Battlestation
+          app already paired with this box — nothing to type.
         </p>
 
         {err ? (
           <p className="text-[0.8rem] text-[color:var(--negative,#f87171)]">
             Couldn&apos;t build the QR — is the app reachable?
           </p>
-        ) : qr ? (
+        ) : qrApp ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={qr}
-            alt="Device login QR"
+            src={qrApp}
+            alt="Device pairing QR"
             width={240}
             height={240}
             className="rounded-[var(--radius-lg)] border border-border bg-white p-2"
@@ -501,23 +515,36 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           <div className="h-[240px] w-[240px] animate-pulse rounded-[var(--radius-lg)] border border-border bg-[color-mix(in_srgb,var(--midground)_6%,transparent)]" />
         )}
 
+        {qrApp && (
+          <p className="text-[0.72rem] leading-relaxed text-text-quaternary">
+            {loopbackOnly
+              ? "This box has no network address a phone can reach. Connect it to wifi or install Tailscale, then reopen this sheet."
+              : tailnet
+                ? "Linked over Tailscale — works from anywhere your tailnet does."
+                : "Works while both devices are on this network. For pairing that follows you anywhere, install Tailscale on both."}
+          </p>
+        )}
+
         {!hasToken && (
           <p className="text-[0.72rem] text-[color:var(--warning,#fbbf24)]">
-            No access token set on this box — the QR links in without auth. To
-            set one, run{" "}
-            <code className="rounded bg-[color-mix(in_srgb,var(--midground)_10%,transparent)] px-1 font-mono-ui">
-              npm run token
-            </code>{" "}
-            in the box&apos;s terminal (or set{" "}
-            <code className="rounded bg-[color-mix(in_srgb,var(--midground)_10%,transparent)] px-1 font-mono-ui">
-              BATTLESTATION_TOKEN
-            </code>
-            ), then restart the server.
+            No access token is set on this box, so the code links in without
+            auth. Restart the desktop app to mint one automatically, or set one
+            in Settings on the box.
           </p>
         )}
 
         {hasToken && token && (
           <div className="flex w-full flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => copy(url, "link")}
+              className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-border px-3 py-2 text-[0.78rem] transition-colors hover:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]"
+            >
+              <span className="text-text-tertiary">Copy pairing link</span>
+              <span className="font-mono-ui text-[0.7rem] text-text-secondary">
+                {copied === "link" ? "copied ✓" : "tap to copy"}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => copy(token, "token")}
@@ -528,20 +555,10 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                 {copied === "token" ? "copied ✓" : "tap to copy"}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => copy(url, "link")}
-              className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-border px-3 py-2 text-[0.78rem] transition-colors hover:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]"
-            >
-              <span className="text-text-tertiary">Copy login link</span>
-              <span className="font-mono-ui text-[0.7rem] text-text-secondary">
-                {copied === "link" ? "copied ✓" : "tap to copy"}
-              </span>
-            </button>
             <p className="text-[0.66rem] text-text-quaternary">
-              Paste the token into the app&apos;s Connect screen, or open the link
-              on a device that can reach this box. Both carry full access — share
-              only with your own devices.
+              Can&apos;t scan? Send the pairing link to the device instead, or
+              paste the token into the app&apos;s Connect screen. Both carry
+              full access — share only with your own devices.
             </p>
           </div>
         )}
