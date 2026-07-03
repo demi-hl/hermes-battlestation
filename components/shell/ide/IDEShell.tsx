@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { useWorkspace } from "@/components/shell/workspace-context";
 import { IDELeftRail, type CenterView } from "./IDELeftRail";
 import { ChangesPanel } from "./ChangesPanel";
+import { CommandPalette } from "./CommandPalette";
 import { StatusBar } from "../StatusBar";
 import { ChatHub } from "@/components/chat/ChatHub";
 import { KanbanPane } from "@/components/panes/KanbanPane";
@@ -85,10 +86,43 @@ const WITH_SOURCE_PANEL = new Set<CenterView>(["agent", "editor", "diff"]);
  */
 export function IDEShell() {
   const [view, setView] = useState<CenterView>("agent");
-  const { active } = useWorkspace();
+  const { active, setActiveWorkspace } = useWorkspace();
   const [activePath, setActivePath] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const repo = active?.repo ?? null;
   const showSource = WITH_SOURCE_PANEL.has(view);
+
+  // Cmd/Ctrl+K opens the command palette (views + workspaces).
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  // Restore the last-bound workspace on boot so the right panel opens useful
+  // instead of "Pick a workspace"; persist on every change.
+  useEffect(() => {
+    if (active) {
+      localStorage.setItem("bs-last-workspace", JSON.stringify(active));
+      return;
+    }
+    const raw = localStorage.getItem("bs-last-workspace");
+    if (!raw) return;
+    try {
+      const saved = JSON.parse(raw) as { repo?: string; path?: string; branch?: string };
+      if (saved.repo && saved.branch) {
+        setActiveWorkspace({ repo: saved.repo, path: saved.path, branch: saved.branch });
+      }
+    } catch {
+      /* corrupt entry — ignore */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: "battlestation-ide",
@@ -136,6 +170,12 @@ export function IDEShell() {
       </div>
 
       <StatusBar />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onView={setView}
+      />
     </div>
   );
 }

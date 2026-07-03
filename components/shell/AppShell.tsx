@@ -144,7 +144,17 @@ function DesktopSidebar({
 export function AppShell() {
   const [activeTab, setActiveTab] = useState<TabId>(DEFAULT_TAB_ID);
   const scrollRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const wideViewport = useMediaQuery("(min-width: 1024px)");
+  // The Electron desktop app ALWAYS gets the IDE shell — it's a desktop
+  // product, never a stretched phone UI. The preload exposes
+  // window.battlestation, which is the cleanest Electron tell (no UA sniff).
+  const [isElectron, setIsElectron] = useState(false);
+  useEffect(() => {
+    if (typeof window !== "undefined" && "battlestation" in window) {
+      setIsElectron(true);
+    }
+  }, []);
+  const isDesktop = wideViewport || isElectron;
 
   // Cross-tab navigation bus (Tasks home → Chat, etc.). Fired via a window
   // CustomEvent so panes never need the shell store wired in. Same pattern as

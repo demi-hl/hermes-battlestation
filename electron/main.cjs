@@ -405,8 +405,8 @@ async function createWindow() {
   win = new BrowserWindow({
     width: 1440,
     height: 900,
-    minWidth: 380,
-    minHeight: 600,
+    minWidth: 1024,
+    minHeight: 640,
     title: "Hermes Battlestation",
     backgroundColor: "#041c1c",
     autoHideMenuBar: true,
