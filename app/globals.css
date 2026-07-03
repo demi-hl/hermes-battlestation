@@ -671,6 +671,15 @@ body {
     -webkit-text-size-adjust: 100%;
     touch-action: pan-y pinch-zoom;
   }
+  /* Desktop density: the IDE shell (>=1024px) reads at workstation distance,
+     not phone distance. Cap the themed base size so rem-scaled type/spacing
+     tighten to IDE density regardless of the mobile-tuned theme value. */
+  @media (min-width: 1024px) {
+    html {
+      font-size: min(var(--theme-base-size), 14px);
+      line-height: 1.5;
+    }
+  }
   body {
     font-family: var(--theme-font-sans);
     margin: 0;

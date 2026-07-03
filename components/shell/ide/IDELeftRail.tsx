@@ -152,7 +152,7 @@ export function IDELeftRail({
                 "flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-left text-[0.8rem] transition-colors",
                 on
                   ? "bg-[color-mix(in_srgb,var(--midground)_12%,transparent)] text-midground"
-                  : "text-text-secondary hover:text-midground",
+                  : "text-text-secondary hover:bg-[color-mix(in_srgb,var(--midground)_6%,transparent)] hover:text-midground",
               )}
             >
               <n.Icon width={15} height={15} className={on ? "text-midground" : "text-text-tertiary"} />

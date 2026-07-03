@@ -459,7 +459,7 @@ export function Composer({
         </div>
       )}
 
-      <div className="relative flex items-end gap-2 rounded-[calc(var(--theme-radius)+6px)] border border-border bg-[color-mix(in_srgb,var(--midground)_4%,transparent)] px-2.5 py-1.5">
+      <div className="relative flex items-end gap-2 rounded-[calc(var(--theme-radius)+6px)] border border-border bg-[color-mix(in_srgb,var(--midground)_4%,transparent)] px-2.5 py-1.5 lg:mx-auto lg:w-full lg:max-w-[880px] lg:gap-1.5 lg:rounded-[var(--radius-md)] lg:px-2 lg:py-1">
         <span className="arc-border opacity-0 transition-opacity focus-within:opacity-100" aria-hidden />
         {slashOpen && (
           <div className="absolute bottom-[calc(100%+8px)] left-0 right-0 z-20 overflow-hidden rounded-[var(--radius-md)] border border-border bg-[var(--background-base)]/95 backdrop-blur-xl">
@@ -486,7 +486,7 @@ export function Composer({
             haptic(8);
             fileRef.current?.click();
           }}
-          className="mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-text-tertiary transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)] active:text-midground"
+          className="mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-text-tertiary transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)] active:text-midground lg:h-7 lg:w-7 lg:hover:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)] lg:hover:text-midground"
         >
           <ImageIcon width={18} height={18} />
         </button>
@@ -509,7 +509,7 @@ export function Composer({
             haptic(8);
             onOpenSkills();
           }}
-          className="mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-text-tertiary transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)] active:text-midground"
+          className="mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-text-tertiary transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)] active:text-midground lg:h-7 lg:w-7 lg:hover:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)] lg:hover:text-midground"
         >
           <SparkIcon width={18} height={18} />
         </button>
@@ -520,7 +520,7 @@ export function Composer({
           aria-pressed={recording}
           onClick={toggleDictation}
           className={cn(
-            "mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]",
+            "mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)] lg:h-7 lg:w-7 lg:hover:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]",
             recording
               ? "text-[color-mix(in_srgb,var(--color-destructive)_90%,transparent)]"
               : "text-text-tertiary active:text-midground",
@@ -567,7 +567,7 @@ export function Composer({
                 aria-label="Queue message"
                 title="Queue — sends when the current turn finishes"
                 onClick={submit}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-midground text-background-base transition-all active:scale-90"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-midground text-background-base transition-all active:scale-90 lg:h-7 lg:w-7"
               >
                 <SendIcon width={15} height={15} />
               </button>
@@ -579,7 +579,7 @@ export function Composer({
                 haptic(12);
                 onStop();
               }}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--color-destructive)_85%,transparent)] text-white transition-transform active:scale-90"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--color-destructive)_85%,transparent)] text-white transition-transform active:scale-90 lg:h-7 lg:w-7"
             >
               <StopIcon width={15} height={15} />
             </button>
@@ -591,7 +591,7 @@ export function Composer({
             disabled={!value.trim() && images.length === 0}
             onClick={submit}
             className={cn(
-              "mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-all active:scale-90",
+              "mb-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-all active:scale-90 lg:h-7 lg:w-7",
               value.trim() || images.length > 0
                 ? "bg-midground text-background-base"
                 : "bg-[color-mix(in_srgb,var(--midground)_12%,transparent)] text-text-tertiary",

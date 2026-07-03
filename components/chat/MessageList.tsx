@@ -91,7 +91,7 @@ export function MessageList({
   }
 
   return (
-    <div className="flex flex-col gap-4 px-3.5 pb-4 pt-2">
+    <div className="flex flex-col gap-4 px-3.5 pb-4 pt-2 lg:mx-auto lg:w-full lg:max-w-[880px] lg:gap-3 lg:px-6">
       <AnimatePresence initial={false}>
         {messages.map((m) => (
           <motion.div

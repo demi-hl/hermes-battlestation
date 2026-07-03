@@ -99,7 +99,7 @@ export function ChatHub() {
   return (
     <div className="flex h-full min-h-full flex-col">
       {/* Thread header (the desktop "session title + dropdown" analogue). */}
-      <div className="flex shrink-0 items-center gap-2 px-3 pb-2 pt-1">
+      <div className="flex shrink-0 items-center gap-2 px-3 pb-2 pt-1 lg:mx-auto lg:w-full lg:max-w-[880px] lg:px-6 lg:pt-2">
         <button
           type="button"
           onClick={() => {
