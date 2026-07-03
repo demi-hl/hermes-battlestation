@@ -31,6 +31,7 @@ export function ConnectForm({
   const [status, setStatus] = useState<"idle" | "checking" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const [oauthAvailable, setOauthAvailable] = useState(false);
+  const isIOS = typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
 
   useEffect(() => {
     // Pre-fill the last URL used on this device.
@@ -290,19 +291,20 @@ export function ConnectForm({
         >
           {status === "checking" ? "Connecting…" : "Paste & connect"}
         </button>
-        <button
-          type="button"
-          onClick={openNativeApp}
-          disabled={status === "checking" || (!pairLink.trim() && !token.trim())}
-          className="rounded-full border border-midground/45 px-4 py-2 text-[0.76rem] font-medium text-midground transition-opacity hover:opacity-90 disabled:opacity-40"
-        >
-          Open installed iOS app
-        </button>
+        {!isIOS && (
+          <button
+            type="button"
+            onClick={openNativeApp}
+            disabled={status === "checking" || (!pairLink.trim() && !token.trim())}
+            className="rounded-full border border-midground/45 px-4 py-2 text-[0.76rem] font-medium text-midground transition-opacity hover:opacity-90 disabled:opacity-40"
+          >
+            Open installed iOS app
+          </button>
+        )}
         <span className="font-mono-ui text-[0.58rem] leading-snug text-text-tertiary">
-          On your box run <code className="text-text-secondary">npm run pair</code> and paste
-          the link it prints — carries the URL and token together, no typing. The
-          app button uses the <code className="text-text-secondary">battlestation://</code>
-          deep link, which only opens if the native app is installed.
+          Paste the pairing link from Settings → Pair a device on the box. It
+          carries the URL and token together, no typing. On iPhone, use the
+          TestFlight app directly and paste the link if needed.
         </span>
       </div>
 

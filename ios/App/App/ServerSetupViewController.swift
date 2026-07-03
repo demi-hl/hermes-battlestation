@@ -290,9 +290,40 @@ class ServerSetupViewController: UIViewController {
     // MARK: - Branch bodies
     private func buildHaveServer() {
         let blurb = UILabel()
-        blurb.text = "Great, head to Connect and enter your box's URL (its Tailscale Serve / HTTPS address) and access token. Already signed in elsewhere? Use Sign in with Nous there instead."
+        blurb.text = "Connect with a pairing link from your box. If this phone is already connected, you can reuse its saved connection to set up another device."
         blurb.font = body(12); blurb.textColor = textSecondary; blurb.numberOfLines = 0
         cardBody.addArrangedSubview(blurb)
+
+        if savedPairingLink() != nil {
+            let savedBox = UIStackView()
+            savedBox.axis = .vertical; savedBox.spacing = 10
+            savedBox.isLayoutMarginsRelativeArrangement = true
+            savedBox.directionalLayoutMargins = .init(top: 12, leading: 12, bottom: 12, trailing: 12)
+            savedBox.backgroundColor = peachA(0.08)
+            savedBox.layer.cornerRadius = 14
+            savedBox.layer.borderWidth = 1
+            savedBox.layer.borderColor = border.cgColor
+            let savedLabel = UILabel()
+            savedLabel.text = "This phone already has a saved Battlestation connection. Use it here, or share the pairing link to your desktop."
+            savedLabel.font = body(11); savedLabel.textColor = textTertiary; savedLabel.numberOfLines = 0
+            savedBox.addArrangedSubview(savedLabel)
+            let useSavedBtn = UIButton(type: .system)
+            styleFilled(useSavedBtn, title: "Use saved connection")
+            useSavedBtn.heightAnchor.constraint(equalToConstant: 44).isActive = true
+            useSavedBtn.addTarget(self, action: #selector(useSavedConnection), for: .touchUpInside)
+            savedBox.addArrangedSubview(useSavedBtn)
+            let shareSavedBtn = UIButton(type: .system)
+            styleGhostFilled(shareSavedBtn, title: "Share saved pairing link")
+            shareSavedBtn.heightAnchor.constraint(equalToConstant: 44).isActive = true
+            shareSavedBtn.addTarget(self, action: #selector(shareSavedPairing), for: .touchUpInside)
+            savedBox.addArrangedSubview(shareSavedBtn)
+            let copySavedBtn = UIButton(type: .system)
+            copySavedBtn.setTitle("Copy saved pairing link", for: .normal)
+            styleGhost(copySavedBtn)
+            copySavedBtn.addTarget(self, action: #selector(copySavedPairing), for: .touchUpInside)
+            savedBox.addArrangedSubview(copySavedBtn)
+            cardBody.addArrangedSubview(savedBox)
+        }
 
         let scanBtn = UIButton(type: .system)
         styleFilled(scanBtn, title: "⧉  Scan QR")
@@ -615,6 +646,54 @@ class ServerSetupViewController: UIViewController {
         if !s.contains(" "), !s.lowercased().hasPrefix("http") { return ("", s) }
         return nil
     }
+    private func savedPairingLink() -> String? {
+        guard let rawURL = UserDefaults.standard.string(forKey: HermesBridgeViewController.serverURLKey),
+              let base = normalizedURL(rawURL),
+              let token = TokenStore.load(),
+              !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              var comps = URLComponents(string: base) else {
+            return nil
+        }
+        var items = comps.queryItems ?? []
+        items.removeAll { $0.name == "token" }
+        items.append(URLQueryItem(name: "token", value: token))
+        comps.queryItems = items
+        return comps.url?.absoluteString
+    }
+
+    @objc private func useSavedConnection() {
+        guard let rawURL = UserDefaults.standard.string(forKey: HermesBridgeViewController.serverURLKey),
+              let base = normalizedURL(rawURL) else {
+            errorLabel.text = "No saved connection found."
+            return
+        }
+        persist(url: base, token: TokenStore.load() ?? "")
+    }
+
+    @objc private func copySavedPairing(_ sender: UIButton) {
+        guard let link = savedPairingLink() else {
+            errorLabel.text = "No saved pairing link found."
+            return
+        }
+        UIPasteboard.general.string = link
+        let old = sender.title(for: .normal)
+        sender.setTitle("Copied", for: .normal)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { sender.setTitle(old, for: .normal) }
+    }
+
+    @objc private func shareSavedPairing() {
+        guard let link = savedPairingLink() else {
+            errorLabel.text = "No saved pairing link found."
+            return
+        }
+        let vc = UIActivityViewController(activityItems: [link], applicationActivities: nil)
+        if let pop = vc.popoverPresentationController {
+            pop.sourceView = view
+            pop.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        }
+        present(vc, animated: true)
+    }
+
     @objc private func openScanner() {
         let scanner = QRScannerViewController()
         scanner.modalPresentationStyle = .fullScreen

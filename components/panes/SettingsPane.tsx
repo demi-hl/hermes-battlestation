@@ -448,6 +448,7 @@ function CheckIconInline() {
 function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [qrApp, setQrApp] = useState<string | null>(null);
   const [url, setUrl] = useState<string>("");
+  const [appLink, setAppLink] = useState<string>("");
   const [token, setToken] = useState<string>("");
   const [hasToken, setHasToken] = useState(true);
   const [tailnet, setTailnet] = useState(false);
@@ -467,6 +468,7 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           qr: string;
           qrApp?: string;
           url: string;
+          appLink?: string;
           token: string;
           hasToken: boolean;
           tailnet?: boolean;
@@ -474,6 +476,7 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         }) => {
           setQrApp(d.qrApp ?? d.qr);
           setUrl(d.url);
+          setAppLink(d.appLink ?? "");
           setToken(d.token ?? "");
           setHasToken(d.hasToken);
           setTailnet(Boolean(d.tailnet));
@@ -489,19 +492,49 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     setCopied(which);
     window.setTimeout(() => setCopied(null), 1600);
   };
+  const isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+  const share = () => {
+    const link = appLink || url;
+    if (!link) return;
+    if (navigator.share) {
+      void navigator.share({ title: "Hermes Battlestation pairing link", url: link }).catch(() => copy(link, "link"));
+    } else {
+      copy(link, "link");
+    }
+  };
 
   return (
     <Sheet open={open} onClose={onClose} title="Pair a device">
       <div className="flex flex-col items-center gap-4 px-3 pb-4 pt-1 text-center">
         <p className="text-[0.8rem] leading-relaxed text-text-tertiary">
-          Point your phone&apos;s camera at the code. It opens the Battlestation
-          app already paired with this box — nothing to type.
+          {isPhone
+            ? "Share this pairing link to another device, or copy it into the desktop app. QR codes are only useful on a separate screen."
+            : "Point your phone's camera at the code. It opens the Battlestation app already paired with this box — nothing to type."}
         </p>
 
         {err ? (
           <p className="text-[0.8rem] text-[color:var(--negative,#f87171)]">
-            Couldn&apos;t build the QR — is the app reachable?
+            Couldn't build the pairing link — is the app reachable?
           </p>
+        ) : isPhone ? (
+          <div className="flex w-full flex-col gap-2 rounded-[var(--radius-lg)] border border-border bg-[color-mix(in_srgb,var(--midground)_6%,transparent)] p-3">
+            <button
+              type="button"
+              onClick={share}
+              disabled={!url && !appLink}
+              className="rounded-full bg-midground px-4 py-2 text-[0.8rem] font-medium text-background-base transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              Share pairing link
+            </button>
+            <button
+              type="button"
+              onClick={() => copy(appLink || url, "link")}
+              disabled={!url && !appLink}
+              className="rounded-full border border-border px-4 py-2 text-[0.76rem] font-medium text-text-secondary transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              {copied === "link" ? "Copied" : "Copy pairing link"}
+            </button>
+          </div>
         ) : qrApp ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
