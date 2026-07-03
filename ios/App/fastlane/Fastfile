@@ -65,6 +65,10 @@ platform :ios do
       keychain_password:    CI_KEYCHAIN_PASSWORD
     )
 
+    # p12 is key-only: import the Distribution cert too, or no signing identity exists
+    keychain_db_early = Actions.lane_context[SharedValues::KEYCHAIN_PATH]
+    sh("security import #{File.join(CERTS_DIR, %q{G8QZ6KJ845.cer})} -k #{keychain_db_early} -T /usr/bin/codesign")
+
     # Get the actual keychain path fastlane created (avoids .keychain vs .keychain-db guesswork)
     keychain_db = Actions.lane_context[SharedValues::KEYCHAIN_PATH]
     UI.message("CI keychain path: #{keychain_db}")
@@ -75,6 +79,12 @@ platform :ios do
        "-D \'Apple Distribution: Chris Gervais (#{TEAM_ID})\' " \
        "-t private " \
        "#{keychain_db}")
+
+    # codesign resolves keys via the user search list: CI keychain must be in it
+    sh("security list-keychains -d user -s #{keychain_db} ~/Library/Keychains/login.keychain-db")
+
+    identity_check = sh("security find-identity -v -p codesigning #{keychain_db}")
+    UI.user_error!("No valid signing identity in CI keychain") unless identity_check.include?("1 valid identities found")
 
     # --- Step 3: Archive + export IPA ---
     build_app(
@@ -111,6 +121,7 @@ platform :ios do
   ensure
     begin
       delete_keychain(name: CI_KEYCHAIN_NAME)
+      sh("security list-keychains -d user -s ~/Library/Keychains/login.keychain-db") # restore login-only
     rescue => e
       UI.message("CI keychain cleanup: #{e.message}")
     end
