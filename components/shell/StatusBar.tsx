@@ -89,7 +89,7 @@ export function StatusBar() {
 
   return (
     <footer
-      className="relative z-[2] flex h-7 w-full shrink-0 items-center justify-between gap-4 overflow-hidden border-t border-border px-3 font-mono-ui text-[0.68rem] text-text-tertiary"
+      className="relative z-[2] flex h-7 w-full shrink-0 items-center justify-between gap-4 overflow-hidden border-t border-border px-3 font-mono text-[0.68rem] text-text-tertiary"
       style={{
         background: "color-mix(in srgb, var(--background-base) 82%, transparent)",
         backdropFilter: "blur(12px) saturate(140%)",

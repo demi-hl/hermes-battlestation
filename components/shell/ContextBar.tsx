@@ -208,7 +208,7 @@ export function ContextBar() {
                   {active.repo}
                 </span>
                 <BranchIcon width={12} height={12} className="shrink-0 text-text-tertiary" />
-                <span className="font-mono-ui truncate text-[0.72rem] text-text-tertiary">
+                <span className="font-mono truncate text-[0.72rem] text-text-tertiary">
                   {active.branch}
                 </span>
               </>
@@ -226,7 +226,7 @@ export function ContextBar() {
             onClick={goSessions}
             aria-label={`${sessionCount} active sessions. Tap to view.`}
             title={`${sessionCount} active sessions`}
-            className="flex shrink-0 items-center gap-1 rounded-full border border-border/60 px-2 py-1 font-mono-ui text-[0.62rem] text-text-tertiary transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]"
+            className="flex shrink-0 items-center gap-1 rounded-full border border-border/60 px-2 py-1 font-mono text-[0.62rem] text-text-tertiary transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]"
           >
             <ChevronUpDownIcon width={11} height={11} className="text-text-tertiary" />
             <span className="tabular text-midground">{sessionCount}</span>
@@ -240,7 +240,7 @@ export function ContextBar() {
             aria-label={`Model: ${model.label}. Tap to switch model.`}
             className="flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-1 text-[0.7rem] text-midground transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]"
           >
-            <span className="font-mono-ui text-[0.7rem] tracking-wide">{model.label}</span>
+            <span className="font-mono text-[0.7rem] tracking-wide">{model.label}</span>
             <ChevronUpDownIcon width={12} height={12} className="text-text-tertiary" />
           </button>
 
@@ -252,7 +252,7 @@ export function ContextBar() {
               onClick={() => { haptic(8); setSheet("effort"); }}
               aria-label={`Reasoning effort: ${effort}. Tap to change.`}
               title={`Reasoning effort: ${effort}`}
-              className="flex shrink-0 items-center rounded-full border border-border px-1.5 py-1 font-mono-ui text-[0.55rem] uppercase tracking-wider text-text-tertiary transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]"
+              className="flex shrink-0 items-center rounded-full border border-border px-1.5 py-1 font-mono text-[0.55rem] uppercase tracking-wider text-text-tertiary transition-colors active:bg-[color-mix(in_srgb,var(--midground)_8%,transparent)]"
             >
               {effort}
             </button>
@@ -279,10 +279,10 @@ export function ContextBar() {
                   boxShadow: `0 0 5px ${profileTint(activeProfile?.id ?? "default")}`,
                 }}
               />
-              <span className="font-mono-ui text-[0.6rem] uppercase tracking-wider text-text-tertiary">
+              <span className="font-mono text-[0.6rem] uppercase tracking-wider text-text-tertiary">
                 profile
               </span>
-              <span className="font-mono-ui text-[0.66rem] text-midground">
+              <span className="font-mono text-[0.66rem] text-midground">
                 {activeProfile?.label ?? "default"}
               </span>
               <ChevronUpDownIcon width={10} height={10} className="text-text-tertiary" />
@@ -297,7 +297,7 @@ export function ContextBar() {
                 clock, no glow. Hold the marker blank until the sprite resolves
                 so we never flash a bare dot before it loads in. */}
             <span
-              className="flex shrink-0 items-center gap-1.5 font-mono-ui tabular text-[0.62rem] text-text-tertiary"
+              className="flex shrink-0 items-center gap-1.5 font-mono tabular text-[0.62rem] text-text-tertiary"
               title={
                 effectiveTurnStart != null
                   ? pet.enabled ? `${pet.label} · agent working` : "agent working"
@@ -436,7 +436,7 @@ function fmtTokens(n: number): string {
 function ContextMeter({ pct, used, total }: { pct: number; used: number; total: number }) {
   return (
     <span
-      className="flex shrink-0 items-center gap-1.5 font-mono-ui tabular text-[0.66rem] text-text-tertiary"
+      className="flex shrink-0 items-center gap-1.5 font-mono tabular text-[0.66rem] text-text-tertiary"
       title={`${used} / ${total} tokens · context ${pct}%`}
     >
       <span>
