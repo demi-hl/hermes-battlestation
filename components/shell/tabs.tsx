@@ -19,6 +19,7 @@ import {
   PlugIcon,
   DownloadIcon,
   HomeIcon,
+  JourneyIcon,
 } from "./icons";
 import { TasksHomePane } from "@/components/panes/TasksHomePane";
 import { ChatPane } from "@/components/panes/ChatPane";
@@ -42,6 +43,7 @@ import { RuntimeConfigPane } from "@/components/panes/RuntimeConfigPane";
 import { McpPane } from "@/components/panes/McpPane";
 import { OnboardingPane } from "@/components/panes/OnboardingPane";
 import { UsagePane } from "@/components/panes/UsagePane";
+import { JourneyPane } from "@/components/panes/JourneyPane";
 
 /**
  * Tab registry — the contract between the shell (slice 1) and the feature
@@ -65,6 +67,7 @@ export type TabId =
   | "sessions"
   | "cron"
   | "skills"
+  | "journey"
   | "analytics"
   | "config"
   | "keys"
@@ -100,6 +103,7 @@ export const TABS: TabDef[] = [
   { id: "sessions", label: "Sessions", shortLabel: "Sessions", Icon: ClockIcon, Pane: SessionsPane },
   { id: "cron", label: "Cron", shortLabel: "Cron", Icon: AutomationIcon, Pane: CronPane },
   { id: "skills", label: "Skills", shortLabel: "Skills", Icon: SkillsIcon, Pane: SkillsPane },
+  { id: "journey", label: "Journey", shortLabel: "Journey", Icon: JourneyIcon, Pane: JourneyPane },
   { id: "analytics", label: "Analytics", shortLabel: "Stats", Icon: ChartIcon, Pane: AnalyticsPane },
   { id: "config", label: "Config", shortLabel: "Config", Icon: SettingsIcon, Pane: RuntimeConfigPane },
   { id: "keys", label: "API Keys", shortLabel: "Keys", Icon: KeyIcon, Pane: ApiKeysPane },

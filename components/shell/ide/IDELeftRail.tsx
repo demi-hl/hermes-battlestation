@@ -25,6 +25,7 @@ import {
   DownloadIcon,
   PlugIcon,
   RouterIcon,
+  JourneyIcon,
 } from "@/components/shell/icons";
 import { BranchIcon } from "@/components/shell/icons";
 import type { WorkspacesResponse, RepoSummary, Workspace } from "@/lib/workspace-types";
@@ -39,6 +40,7 @@ export type CenterView =
   | "sessions"
   | "cron"
   | "skills"
+  | "journey"
   | "config"
   | "keys"
   | "openrouter"
@@ -80,6 +82,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: "sessions", label: "Sessions", Icon: ClockIcon },
       { id: "cron", label: "Cron", Icon: AutomationIcon },
       { id: "skills", label: "Skills", Icon: SkillsIcon },
+      { id: "journey", label: "Journey", Icon: JourneyIcon },
       { id: "analytics", label: "Analytics", Icon: ChartIcon },
     ],
   },

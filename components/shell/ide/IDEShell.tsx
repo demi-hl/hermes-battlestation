@@ -20,6 +20,7 @@ import { SettingsPane } from "@/components/panes/SettingsPane";
 import { SessionsPane } from "@/components/panes/SessionsPane";
 import { CronPane } from "@/components/panes/CronPane";
 import { SkillsPane } from "@/components/panes/SkillsPane";
+import { JourneyPane } from "@/components/panes/JourneyPane";
 import { RuntimeConfigPane } from "@/components/panes/RuntimeConfigPane";
 import { ApiKeysPane } from "@/components/panes/ApiKeysPane";
 import { AnalyticsPane } from "@/components/panes/AnalyticsPane";
@@ -55,6 +56,8 @@ function CenterPane({ view }: { view: CenterView }) {
       return <CronPane />;
     case "skills":
       return <SkillsPane />;
+    case "journey":
+      return <JourneyPane />;
     case "config":
       return <RuntimeConfigPane />;
     case "keys":

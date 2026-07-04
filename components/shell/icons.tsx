@@ -242,3 +242,14 @@ export const RouterIcon = (p: P) => (
   </svg>
 );
 
+// Journey: a constellation / star-map — the learning Star Map pane.
+export const JourneyIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 6l1.2 2.6L9 9.8 6.5 11 5 14l-1.5-3L1 9.8l2.8-1.2L5 6Z" />
+    <circle cx="16.5" cy="7.5" r="1.3" />
+    <circle cx="19" cy="15" r="1.3" />
+    <circle cx="11" cy="18" r="1.3" />
+    <path d="M6.2 11.5 11 18M11 18l8-3M16.5 7.5 19 15" />
+  </svg>
+);
+
