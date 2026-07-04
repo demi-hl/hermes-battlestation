@@ -107,6 +107,7 @@
         "AppImage",
         "deb"
       ],
+      "artifactName": "hermes-battlestation-${version}-${arch}.${ext}",
       "maintainer": "Nous Research <hello@nousresearch.com>",
       "category": "Development"
     },
