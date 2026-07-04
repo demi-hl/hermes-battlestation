@@ -56,28 +56,57 @@ interface NavItemDef {
   Icon: typeof ChatIcon;
 }
 
-// Agent is the spine; the rest are the Hermes tabs reachable from the rail.
-export const NAV: NavItemDef[] = [
-  { id: "agent", label: "Agent", Icon: ChatIcon },
-  { id: "kanban", label: "Kanban", Icon: KanbanIcon },
-  { id: "prs", label: "Tasks & PRs", Icon: PullRequestIcon },
-  { id: "fleet", label: "Fleet", Icon: FleetIcon },
-  { id: "automations", label: "Automations", Icon: AutomationIcon },
-  { id: "obsidian", label: "Obsidian", Icon: VaultIcon },
-  { id: "sessions", label: "Sessions", Icon: ClockIcon },
-  { id: "cron", label: "Cron", Icon: AutomationIcon },
-  { id: "skills", label: "Skills", Icon: SkillsIcon },
-  { id: "analytics", label: "Analytics", Icon: ChartIcon },
-  { id: "config", label: "Config", Icon: SettingsIcon },
-  { id: "keys", label: "API Keys", Icon: KeyIcon },
-  { id: "openrouter", label: "OpenRouter", Icon: RouterIcon },
-  { id: "mcp", label: "MCP", Icon: PlugIcon },
-  { id: "onboarding", label: "Get Hermes", Icon: DownloadIcon },
-  { id: "editor", label: "Editor", Icon: EditorIcon },
-  { id: "terminal", label: "Terminal", Icon: TerminalIcon },
-  { id: "diff", label: "Diff", Icon: DiffIcon },
-  { id: "settings", label: "Settings", Icon: SettingsIcon },
+interface NavGroup {
+  label: string | null;
+  items: NavItemDef[];
+}
+
+// Agent is the spine; the rest are the Hermes tabs, grouped Cursor-style so the
+// rail reads as sections instead of a 19-item flat list.
+export const NAV_GROUPS: NavGroup[] = [
+  { label: null, items: [{ id: "agent", label: "Agent", Icon: ChatIcon }] },
+  {
+    label: "work",
+    items: [
+      { id: "kanban", label: "Kanban", Icon: KanbanIcon },
+      { id: "prs", label: "Tasks & PRs", Icon: PullRequestIcon },
+      { id: "fleet", label: "Fleet", Icon: FleetIcon },
+      { id: "automations", label: "Automations", Icon: AutomationIcon },
+    ],
+  },
+  {
+    label: "ops",
+    items: [
+      { id: "sessions", label: "Sessions", Icon: ClockIcon },
+      { id: "cron", label: "Cron", Icon: AutomationIcon },
+      { id: "skills", label: "Skills", Icon: SkillsIcon },
+      { id: "analytics", label: "Analytics", Icon: ChartIcon },
+    ],
+  },
+  {
+    label: "tools",
+    items: [
+      { id: "editor", label: "Editor", Icon: EditorIcon },
+      { id: "terminal", label: "Terminal", Icon: TerminalIcon },
+      { id: "diff", label: "Diff", Icon: DiffIcon },
+      { id: "obsidian", label: "Obsidian", Icon: VaultIcon },
+    ],
+  },
+  {
+    label: "system",
+    items: [
+      { id: "config", label: "Config", Icon: SettingsIcon },
+      { id: "keys", label: "API Keys", Icon: KeyIcon },
+      { id: "openrouter", label: "OpenRouter", Icon: RouterIcon },
+      { id: "mcp", label: "MCP", Icon: PlugIcon },
+      { id: "settings", label: "Settings", Icon: SettingsIcon },
+      { id: "onboarding", label: "Get Hermes", Icon: DownloadIcon },
+    ],
+  },
 ];
+
+// Flat list — the command palette and anything else that wants all views.
+export const NAV: NavItemDef[] = NAV_GROUPS.flatMap((g) => g.items);
 
 /**
  * Left rail of the god-mode IDE: brand, the Hermes-tab nav (Agent spine +
@@ -141,43 +170,56 @@ export function IDELeftRail({
         </span>
       </div>
 
-      {/* Hermes-tab nav */}
-      <div className="flex flex-col gap-0.5 px-2 py-2">
-        {NAV.map((n) => {
-          const on = view === n.id;
-          return (
-            <button
-              key={n.id}
-              type="button"
-              onClick={() => onView(n.id)}
-              className={cn(
-                "flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-left text-[0.8rem] transition-colors",
-                on
-                  ? "bg-[color-mix(in_srgb,var(--midground)_12%,transparent)] text-midground"
-                  : "text-text-secondary hover:bg-[color-mix(in_srgb,var(--midground)_6%,transparent)] hover:text-midground",
+      {/* Nav + workspaces share one scroll region so neither crushes the other */}
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-none">
+        {/* Hermes-tab nav, grouped */}
+        <div className="flex flex-col px-2 pt-2 pb-1">
+          {NAV_GROUPS.map((group, gi) => (
+            <div key={group.label ?? "root"} className={cn(gi > 0 && "mt-2")}>
+              {group.label && (
+                <div className="px-2.5 pb-1 font-mono-ui text-[0.54rem] uppercase tracking-[0.18em] text-text-disabled">
+                  {group.label}
+                </div>
               )}
-            >
-              <n.Icon width={15} height={15} className={on ? "text-midground" : "text-text-tertiary"} />
-              <span className="truncate">{n.label}</span>
-              {on && <span className="ml-auto h-1 w-1 rounded-full bg-midground" />}
-            </button>
-          );
-        })}
-      </div>
+              <div className="flex flex-col gap-0.5">
+                {group.items.map((n) => {
+                  const on = view === n.id;
+                  return (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => onView(n.id)}
+                      className={cn(
+                        "flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-[5px] text-left text-[0.78rem] transition-colors",
+                        on
+                          ? "bg-[color-mix(in_srgb,var(--midground)_12%,transparent)] text-midground"
+                          : "text-text-secondary hover:bg-[color-mix(in_srgb,var(--midground)_6%,transparent)] hover:text-midground",
+                      )}
+                    >
+                      <n.Icon width={15} height={15} className={on ? "text-midground" : "text-text-tertiary"} />
+                      <span className="truncate">{n.label}</span>
+                      {on && <span className="ml-auto h-1 w-1 rounded-full bg-midground" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
 
-      {/* Workspace switcher */}
-      <div className="mt-1 flex items-center gap-1.5 border-t border-border px-3 py-2">
-        <ReposIcon width={13} height={13} className="text-text-tertiary" />
-        <span className="font-mono-ui text-[0.58rem] uppercase tracking-[0.16em] text-text-tertiary">
-          Workspaces
-        </span>
-        <span className="ml-auto font-mono-ui text-[0.56rem] text-text-disabled">
-          {data?.repos.length ?? "—"}
-        </span>
-      </div>
+        {/* Workspace switcher */}
+        <div className="mt-1 flex items-center gap-1.5 border-t border-border px-3 py-2">
+          <ReposIcon width={13} height={13} className="text-text-tertiary" />
+          <span className="font-mono-ui text-[0.58rem] uppercase tracking-[0.16em] text-text-tertiary">
+            Workspaces
+          </span>
+          <span className="ml-auto font-mono-ui text-[0.56rem] text-text-disabled">
+            {data?.repos.length ?? "—"}
+          </span>
+        </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-3 scrollbar-none">
-        {!data ? (
+        <div className="px-1 pb-3">
+          {!data ? (
           <div className="space-y-1 px-2 py-2">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="h-6 animate-pulse rounded bg-[color-mix(in_srgb,var(--midground)_6%,transparent)]" />
@@ -237,6 +279,7 @@ export function IDELeftRail({
             );
           })
         )}
+        </div>
       </div>
 
       {/* Active workspace footer + layout toggle */}

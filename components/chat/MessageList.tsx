@@ -93,7 +93,7 @@ export function MessageList({
   return (
     <div className="flex flex-col gap-4 px-3.5 pb-4 pt-2 lg:mx-auto lg:w-full lg:max-w-[880px] lg:gap-3 lg:px-6">
       <AnimatePresence initial={false}>
-        {messages.map((m) => (
+        {messages.map((m, i) => (
           <motion.div
             key={m.id}
             layout
@@ -126,7 +126,11 @@ export function MessageList({
                 )}
               </div>
             ) : (
-              <AssistantBubble m={m} onRetry={onRetry} />
+              <AssistantBubble
+                m={m}
+                onRetry={onRetry}
+                grouped={messages[i - 1]?.role === "assistant" && !m.pending}
+              />
             )}
           </motion.div>
         ))}
@@ -156,7 +160,15 @@ export function MessageList({
   );
 }
 
-function AssistantBubble({ m, onRetry }: { m: ChatMessage; onRetry?: (id: string) => void }) {
+function AssistantBubble({
+  m,
+  onRetry,
+  grouped,
+}: {
+  m: ChatMessage;
+  onRetry?: (id: string) => void;
+  grouped?: boolean;
+}) {
   const hasText = !!m.text;
   const hasTools = !!m.tools?.length;
   // Live timer ticks the whole time the turn is pending — not tied to the
@@ -168,23 +180,25 @@ function AssistantBubble({ m, onRetry }: { m: ChatMessage; onRetry?: (id: string
   }
   return (
     <div className="w-full max-w-full">
-      <div className="mb-1 flex items-center gap-1.5">
-        <span className="font-mondwest text-display text-[0.6rem] tracking-[0.18em] text-text-tertiary">
-          hermes
-        </span>
-        {m.pending && (
-          <>
-            <span
-              aria-hidden
-              className="h-2.5 w-2.5 shrink-0 rounded-full border border-midground/40 border-t-midground animate-spin-slow"
-              style={{ animationDuration: "0.9s" }}
-            />
-            <span className="font-mono-ui tabular text-[0.6rem] text-text-tertiary">
-              {fmtElapsed(elapsed)}
-            </span>
-          </>
-        )}
-      </div>
+      {(!grouped || m.pending) && (
+        <div className="mb-1 flex items-center gap-1.5">
+          <span className="font-mondwest text-display text-[0.6rem] tracking-[0.18em] text-text-tertiary">
+            hermes
+          </span>
+          {m.pending && (
+            <>
+              <span
+                aria-hidden
+                className="h-2.5 w-2.5 shrink-0 rounded-full border border-midground/40 border-t-midground animate-spin-slow"
+                style={{ animationDuration: "0.9s" }}
+              />
+              <span className="font-mono-ui tabular text-[0.6rem] text-text-tertiary">
+                {fmtElapsed(elapsed)}
+              </span>
+            </>
+          )}
+        </div>
+      )}
 
       {hasTools && <ToolTray tools={m.tools!} />}
 
@@ -227,10 +241,59 @@ function AssistantBubble({ m, onRetry }: { m: ChatMessage; onRetry?: (id: string
   );
 }
 
-/** Compact live list of tool calls for the turn, with per-call state. */
+/** Compact live list of tool calls for the turn. Running calls always show;
+ *  once everything lands the tray collapses to a one-line summary that
+ *  expands on click — so long agent turns don't read as a wall of boxes. */
 function ToolTray({ tools }: { tools: NonNullable<ChatMessage["tools"]> }) {
+  const [open, setOpen] = useState(false);
+  const running = tools.filter((t) => !t.done);
+  const failed = tools.filter((t) => t.done && !t.ok);
+  const allDone = running.length === 0;
+
+  // Collapsed summary once the turn's calls are all finished.
+  if (allDone && !open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="group mb-2 flex items-center gap-2 rounded-[var(--radius-md)] px-1 py-0.5 text-left transition-colors"
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full text-[0.55rem]",
+            failed.length === 0
+              ? "bg-[color-mix(in_srgb,var(--color-success)_22%,transparent)] text-[color:var(--color-success)]"
+              : "bg-[color-mix(in_srgb,var(--color-destructive)_22%,transparent)] text-[color:var(--color-destructive)]",
+          )}
+        >
+          {failed.length === 0 ? "✓" : "✕"}
+        </span>
+        <span className="font-mono-ui text-[0.68rem] text-text-tertiary transition-colors group-hover:text-text-secondary">
+          {tools.length} tool {tools.length === 1 ? "call" : "calls"}
+          {failed.length > 0 && ` · ${failed.length} failed`}
+        </span>
+        <svg width={10} height={10} viewBox="0 0 24 24" fill="none" aria-hidden className="text-text-disabled transition-colors group-hover:text-text-tertiary">
+          <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+    );
+  }
+
   return (
     <div className="mb-2 flex flex-col gap-1">
+      {allDone && (
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="flex items-center gap-1.5 px-1 py-0.5 text-left font-mono-ui text-[0.62rem] uppercase tracking-wider text-text-tertiary transition-colors hover:text-text-secondary"
+        >
+          <svg width={10} height={10} viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          hide
+        </button>
+      )}
       <AnimatePresence initial={false}>
         {tools.map((t) => (
           <motion.div
@@ -238,7 +301,7 @@ function ToolTray({ tools }: { tools: NonNullable<ChatMessage["tools"]> }) {
             layout
             initial={{ opacity: 0, x: -6 }}
             animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-2 rounded-[var(--radius-md)] border border-border bg-[color-mix(in_srgb,var(--midground)_4%,transparent)] px-2.5 py-1.5"
+            className="flex items-center gap-2 rounded-[var(--radius-md)] border border-border bg-[color-mix(in_srgb,var(--midground)_4%,transparent)] px-2.5 py-1"
           >
             {t.done ? (
               <span
