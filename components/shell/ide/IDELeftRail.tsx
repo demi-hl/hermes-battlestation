@@ -88,9 +88,11 @@ export const NAV: NavItemDef[] = [
 export function IDELeftRail({
   view,
   onView,
+  onToggleLayout,
 }: {
   view: CenterView;
   onView: (v: CenterView) => void;
+  onToggleLayout?: () => void;
 }) {
   const { active, setActiveWorkspace } = useWorkspace();
   const [data, setData] = useState<WorkspacesResponse | null>(null);
@@ -237,12 +239,22 @@ export function IDELeftRail({
         )}
       </div>
 
-      {/* Active workspace footer */}
+      {/* Active workspace footer + layout toggle */}
       <div className="flex shrink-0 items-center gap-2 border-t border-border px-3 py-2">
         <ChevronUpDownIcon width={12} height={12} className="text-text-tertiary" />
         <span className="min-w-0 flex-1 truncate font-mono-ui text-[0.62rem] text-text-secondary">
           {active?.repo ? `${active.repo} · ${active.branch}` : "general"}
         </span>
+        {onToggleLayout && (
+          <button
+            type="button"
+            onClick={onToggleLayout}
+            title="Switch to app layout"
+            className="shrink-0 font-mono-ui text-[0.56rem] uppercase tracking-wider text-text-tertiary transition-colors hover:text-midground"
+          >
+            app
+          </button>
+        )}
       </div>
     </nav>
   );

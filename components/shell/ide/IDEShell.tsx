@@ -84,7 +84,7 @@ const WITH_SOURCE_PANEL = new Set<CenterView>(["agent", "editor", "diff"]);
  * Everything routes through the Hermes agent: the center spine IS a per-repo
  * `lol-*` session; the agent mutates the repo and the right panel reflects it.
  */
-export function IDEShell() {
+export function IDEShell({ onToggleLayout }: { onToggleLayout?: () => void }) {
   const [view, setView] = useState<CenterView>("agent");
   const { active, setActiveWorkspace } = useWorkspace();
   const [activePath, setActivePath] = useState<string | null>(null);
@@ -133,7 +133,7 @@ export function IDEShell() {
   return (
     <div className="relative z-[1] flex h-[100dvh] w-full flex-col overflow-hidden">
       <div className="flex min-h-0 w-full flex-1 overflow-hidden">
-        <IDELeftRail view={view} onView={setView} />
+        <IDELeftRail view={view} onView={setView} onToggleLayout={onToggleLayout} />
 
         <main className="relative flex min-w-0 flex-1">
           <Group

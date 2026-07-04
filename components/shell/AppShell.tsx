@@ -44,9 +44,11 @@ const SHELL_VARS = {
 function DesktopSidebar({
   activeTab,
   onSelect,
+  onToggleLayout,
 }: {
   activeTab: TabId;
   onSelect: (id: TabId) => void;
+  onToggleLayout?: () => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const allTabs = useMemo(() => [...PRIMARY_TABS, ...SECONDARY_TABS], []);
@@ -108,7 +110,19 @@ function DesktopSidebar({
         })}
       </div>
 
-      {/* Collapse toggle at bottom */}
+      {/* Layout toggle + collapse at bottom */}
+      {onToggleLayout && (
+        <button
+          type="button"
+          onClick={onToggleLayout}
+          title="Switch to IDE layout"
+          className={cn(
+            "flex shrink-0 items-center justify-center gap-1 border-t border-border py-2 font-mono-ui text-[0.58rem] uppercase tracking-wider text-text-tertiary transition-colors hover:text-midground",
+          )}
+        >
+          {collapsed ? "IDE" : "IDE layout"}
+        </button>
+      )}
       <button
         type="button"
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -155,6 +169,21 @@ export function AppShell() {
     }
   }, []);
   const isDesktop = wideViewport || isElectron;
+
+  // Desktop layout mode: "ide" (rail + spine + source panel) or "app"
+  // (simple sidebar + single pane — Claude-desktop feel). Persisted.
+  const [layoutMode, setLayoutMode] = useState<"ide" | "app">("ide");
+  useEffect(() => {
+    const stored = localStorage.getItem("bs-layout-mode");
+    if (stored === "app" || stored === "ide") setLayoutMode(stored);
+  }, []);
+  const toggleLayout = useCallback(() => {
+    setLayoutMode((m) => {
+      const next = m === "ide" ? "app" : "ide";
+      localStorage.setItem("bs-layout-mode", next);
+      return next;
+    });
+  }, []);
 
   // Cross-tab navigation bus (Tasks home → Chat, etc.). Fired via a window
   // CustomEvent so panes never need the shell store wired in. Same pattern as
@@ -287,13 +316,27 @@ export function AppShell() {
   };
 
   return isDesktop ? (
-    /* ------------------------------------------------
-       DESKTOP LAYOUT: god-mode IDE (rail + agent spine + source panel)
-    ------------------------------------------------ */
-    <>
-      <IDEShell />
-      <SessionReader />
-    </>
+    layoutMode === "ide" ? (
+      /* ------------------------------------------------
+         DESKTOP · IDE LAYOUT: god-mode (rail + agent spine + source panel)
+      ------------------------------------------------ */
+      <>
+        <IDEShell onToggleLayout={toggleLayout} />
+        <SessionReader />
+      </>
+    ) : (
+      /* ------------------------------------------------
+         DESKTOP · APP LAYOUT: simple sidebar + single pane (Claude-desktop
+         feel) — same tabs as mobile, no source panel, no workspace rail.
+      ------------------------------------------------ */
+      <div className="relative z-[1] flex h-[100dvh] w-full overflow-hidden" style={SHELL_VARS}>
+        <DesktopSidebar activeTab={activeTab} onSelect={goTab} onToggleLayout={toggleLayout} />
+        <main className="relative min-w-0 flex-1 overflow-hidden">
+          {renderPane(activeTab, true)}
+        </main>
+        <SessionReader />
+      </div>
+    )
   ) : (
     /* ------------------------------------------------
        MOBILE LAYOUT: active pane + bottom tabs (tap to switch).
