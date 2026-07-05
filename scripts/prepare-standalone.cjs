@@ -14,6 +14,28 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const standalone = path.join(root, ".next", "standalone");
 
+function packageDir(name) {
+  // Worktree builds often use the primary checkout's node_modules via Node's
+  // normal parent-directory resolution. Resolve from this worktree root instead
+  // of assuming ./node_modules exists next to the script.
+  return path.dirname(require.resolve(`${name}/package.json`, { paths: [root] }));
+}
+
+function findServerDirs() {
+  const dirs = [];
+  function walk(dir, depth) {
+    if (depth > 5 || dir.includes(`${path.sep}node_modules${path.sep}`)) return;
+    if (fs.existsSync(path.join(dir, "server.js"))) dirs.push(dir);
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      if (entry.name === "node_modules" || entry.name === "public") continue;
+      walk(path.join(dir, entry.name), depth + 1);
+    }
+  }
+  walk(standalone, 0);
+  return dirs.length ? dirs : [standalone];
+}
+
 function copyDir(src, dest) {
   fs.mkdirSync(dest, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
@@ -49,7 +71,7 @@ if (!fs.existsSync(standalone)) {
 
 // 1. node-pty
 ensure("node-pty -> standalone/node_modules", () => {
-  const src = path.join(root, "node_modules", "node-pty");
+  const src = packageDir("node-pty");
   const dest = path.join(standalone, "node_modules", "node-pty");
   if (!fs.existsSync(src)) throw new Error("node_modules/node-pty missing");
   fs.rmSync(dest, { recursive: true, force: true });
@@ -63,9 +85,7 @@ ensure("node-pty -> standalone/node_modules", () => {
 //     server returns 500s (no repos, dead Kanban). Copy all *.runtime.prod.js.
 ensure("next-server runtime -> standalone", () => {
   const src = path.join(
-    root,
-    "node_modules",
-    "next",
+    packageDir("next"),
     "dist",
     "compiled",
     "next-server",
@@ -92,14 +112,18 @@ ensure("next-server runtime -> standalone", () => {
 // 2. static assets
 ensure("static -> standalone/.next/static", () => {
   const src = path.join(root, ".next", "static");
-  const dest = path.join(standalone, ".next", "static");
-  if (fs.existsSync(src)) copyDir(src, dest);
+  if (!fs.existsSync(src)) return;
+  for (const serverDir of findServerDirs()) {
+    copyDir(src, path.join(serverDir, ".next", "static"));
+  }
 });
 
 ensure("public -> standalone/public", () => {
   const src = path.join(root, "public");
-  const dest = path.join(standalone, "public");
-  if (fs.existsSync(src)) copyDir(src, dest);
+  if (!fs.existsSync(src)) return;
+  for (const serverDir of findServerDirs()) {
+    copyDir(src, path.join(serverDir, "public"));
+  }
 });
 
 console.log("[prepare-standalone] done");

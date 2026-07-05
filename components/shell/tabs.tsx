@@ -20,6 +20,7 @@ import {
   DownloadIcon,
   HomeIcon,
   JourneyIcon,
+  MoaIcon,
 } from "./icons";
 import { TasksHomePane } from "@/components/panes/TasksHomePane";
 import { ChatPane } from "@/components/panes/ChatPane";
@@ -35,6 +36,7 @@ import { SettingsPane } from "@/components/panes/SettingsPane";
 import { ObsidianPane } from "@/components/panes/ObsidianPane";
 import { ApiKeysPane } from "@/components/panes/ApiKeysPane";
 import { OpenRouterPane } from "@/components/panes/OpenRouterPane";
+import { MoaPane } from "@/components/panes/MoaPane";
 import { SessionsPane } from "@/components/panes/SessionsPane";
 import { CronPane } from "@/components/panes/CronPane";
 import { SkillsPane } from "@/components/panes/SkillsPane";
@@ -72,6 +74,7 @@ export type TabId =
   | "config"
   | "keys"
   | "openrouter"
+  | "moa"
   | "mcp"
   | "onboarding"
   | "usage"
@@ -108,6 +111,7 @@ export const TABS: TabDef[] = [
   { id: "config", label: "Config", shortLabel: "Config", Icon: SettingsIcon, Pane: RuntimeConfigPane },
   { id: "keys", label: "API Keys", shortLabel: "Keys", Icon: KeyIcon, Pane: ApiKeysPane },
   { id: "openrouter", label: "OpenRouter", shortLabel: "Router", Icon: RouterIcon, Pane: OpenRouterPane },
+  { id: "moa", label: "MoA Routing", shortLabel: "MoA", Icon: MoaIcon, Pane: MoaPane },
   { id: "mcp", label: "MCP", shortLabel: "MCP", Icon: PlugIcon, Pane: McpPane },
   { id: "onboarding", label: "Get Hermes", shortLabel: "Hermes", Icon: DownloadIcon, Pane: OnboardingPane },
   { id: "usage", label: "Usage & Limits", shortLabel: "Usage", Icon: ChartIcon, Pane: UsagePane },

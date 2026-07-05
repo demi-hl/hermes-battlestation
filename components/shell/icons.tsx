@@ -253,3 +253,14 @@ export const JourneyIcon = (p: P) => (
   </svg>
 );
 
+// MoA: multiple reference agents converge into one aggregator.
+export const MoaIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="6" cy="6" r="2.2" />
+    <circle cx="6" cy="18" r="2.2" />
+    <circle cx="12" cy="12" r="2.2" />
+    <circle cx="19" cy="12" r="2.8" />
+    <path d="M8 7.2 10.2 10M8 16.8l2.2-2.8M14.2 12H16" />
+  </svg>
+);
+
