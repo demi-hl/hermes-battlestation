@@ -525,7 +525,7 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 
         {err ? (
           <p className="text-[0.8rem] text-[color:var(--negative,#f87171)]">
-            Couldn't build the pairing link — is the app reachable?
+            Couldn&apos;t build the pairing link — is the app reachable?
           </p>
         ) : isPhone ? (
           <div className="flex w-full flex-col gap-2 rounded-[var(--radius-lg)] border border-border bg-[color-mix(in_srgb,var(--midground)_6%,transparent)] p-3">

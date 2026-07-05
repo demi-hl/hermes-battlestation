@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { run, scrubPaths } from "@/lib/exec";
 import { cached, bust } from "@/lib/cache";
+import { resolvedHermesBin } from "@/lib/app-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +42,8 @@ interface JourneyPayload {
 }
 
 async function produceJourney(): Promise<JourneyPayload> {
-  const r = await run("hermes journey --json", { timeoutMs: 20000 });
+  const bin = await resolvedHermesBin();
+  const r = await run(`${bin} journey --json`, { timeoutMs: 20000 });
   if (!r.ok) {
     throw new Error(scrubPaths(r.stderr || "journey command failed").slice(0, 300));
   }

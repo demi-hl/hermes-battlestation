@@ -62,11 +62,28 @@ export async function writeConfig(patch: Partial<AppConfig>): Promise<AppConfig>
   return next;
 }
 
-/** Resolved hermes binary: env wins, then config, then "hermes" on PATH. */
+/** Resolved hermes binary: env wins, then config, then "hermes" on PATH, then
+ *  well-known install locations. The last step matters for GUI/systemd-launched
+ *  processes (Electron, service units) whose PATH lacks ~/.local/bin. */
 export async function resolvedHermesBin(): Promise<string> {
   if (process.env.HERMES_BIN) return process.env.HERMES_BIN;
   const c = await readConfig();
-  return c.hermesBin || "hermes";
+  if (c.hermesBin) return c.hermesBin;
+  // Bare name works only when PATH carries it; probe known locations as backup.
+  const candidates = [
+    path.join(os.homedir(), ".local", "bin", "hermes"),
+    "/usr/local/bin/hermes",
+    "/opt/homebrew/bin/hermes",
+  ];
+  for (const p of candidates) {
+    try {
+      await fs.access(p);
+      return p;
+    } catch {
+      /* keep probing */
+    }
+  }
+  return "hermes";
 }
 
 /** Resolved repo roots: config roots if set, else env-style defaults
