@@ -16,6 +16,7 @@ import {
   SettingsIcon,
   SkillsIcon,
   TerminalIcon,
+  MoaIcon,
 } from "@/components/shell/icons";
 import { haptic } from "@/components/shell/haptics";
 import { PetSprite, usePet, type PetGalleryItem } from "@/lib/pet";
@@ -168,6 +169,16 @@ export function SettingsPane() {
           onClick={() => {
             haptic(10);
             window.dispatchEvent(new CustomEvent("lo-nav", { detail: { tab: "config" } }));
+          }}
+        />
+        <Row
+          icon={MoaIcon}
+          label="MoA routing"
+          value="presets"
+          hint="reference models, aggregator, active preset"
+          onClick={() => {
+            haptic(10);
+            window.dispatchEvent(new CustomEvent("lo-nav", { detail: { tab: "moa" } }));
           }}
         />
         <Row

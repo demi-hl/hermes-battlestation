@@ -26,6 +26,7 @@ import {
   PlugIcon,
   RouterIcon,
   JourneyIcon,
+  MoaIcon,
 } from "@/components/shell/icons";
 import { BranchIcon } from "@/components/shell/icons";
 import type { WorkspacesResponse, RepoSummary, Workspace } from "@/lib/workspace-types";
@@ -44,6 +45,7 @@ export type CenterView =
   | "config"
   | "keys"
   | "openrouter"
+  | "moa"
   | "analytics"
   | "onboarding"
   | "mcp"
@@ -101,6 +103,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: "config", label: "Config", Icon: SettingsIcon },
       { id: "keys", label: "API Keys", Icon: KeyIcon },
       { id: "openrouter", label: "OpenRouter", Icon: RouterIcon },
+      { id: "moa", label: "MoA Routing", Icon: MoaIcon },
       { id: "mcp", label: "MCP", Icon: PlugIcon },
       { id: "settings", label: "Settings", Icon: SettingsIcon },
       { id: "onboarding", label: "Get Hermes", Icon: DownloadIcon },
@@ -163,12 +166,12 @@ export function IDELeftRail({
   };
 
   return (
-    <nav className="flex w-[228px] shrink-0 flex-col border-r border-border bg-surface/60 backdrop-blur-sm">
+    <nav className="flex w-[240px] shrink-0 flex-col border-r border-border bg-[color-mix(in_srgb,var(--surface)_68%,transparent)] backdrop-blur-md">
       {/* Brand */}
-      <div className="flex h-[52px] shrink-0 items-center gap-2 border-b border-border px-3">
+      <div className="flex h-[56px] shrink-0 items-center gap-2.5 border-b border-border px-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/nous-logo.svg" alt="Nous" draggable={false} className="h-[20px] w-auto" />
-        <span className="font-mono-ui text-[0.62rem] uppercase tracking-[0.22em] text-text-tertiary">
+        <span className="font-mono-ui text-[0.66rem] uppercase tracking-[0.22em] text-text-tertiary">
           battlestation
         </span>
       </div>

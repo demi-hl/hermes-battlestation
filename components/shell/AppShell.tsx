@@ -155,8 +155,8 @@ function DesktopSidebar({
  * the "MOBILE LAYOUT" note below). On wide screens renders a left sidebar nav
  * + full-width pane, with keyboard shortcuts (Cmd+1–9, Cmd+0 for the last tab).
  */
-export function AppShell() {
-  const [activeTab, setActiveTab] = useState<TabId>(DEFAULT_TAB_ID);
+export function AppShell({ initialTab = DEFAULT_TAB_ID }: { initialTab?: TabId }) {
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
   const scrollRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const wideViewport = useMediaQuery("(min-width: 1024px)");
   // The Electron desktop app ALWAYS gets the IDE shell — it's a desktop
@@ -238,6 +238,7 @@ export function AppShell() {
       "kanban",
       "prs",
       "automations",
+      "moa",
       "settings",
     ];
     const handler = (e: KeyboardEvent) => {
@@ -321,7 +322,10 @@ export function AppShell() {
          DESKTOP · IDE LAYOUT: god-mode (rail + agent spine + source panel)
       ------------------------------------------------ */
       <>
-        <IDEShell onToggleLayout={toggleLayout} />
+        <IDEShell
+          onToggleLayout={toggleLayout}
+          initialView={initialTab === "moa" ? "moa" : "agent"}
+        />
         <SessionReader />
       </>
     ) : (

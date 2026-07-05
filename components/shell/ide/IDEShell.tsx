@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { useWorkspace } from "@/components/shell/workspace-context";
 import { IDELeftRail, type CenterView } from "./IDELeftRail";
@@ -27,6 +27,34 @@ import { AnalyticsPane } from "@/components/panes/AnalyticsPane";
 import { OnboardingPane } from "@/components/panes/OnboardingPane";
 import { McpPane } from "@/components/panes/McpPane";
 import { OpenRouterPane } from "@/components/panes/OpenRouterPane";
+import { MoaPane } from "@/components/panes/MoaPane";
+
+const CENTER_VIEWS: CenterView[] = [
+  "agent",
+  "kanban",
+  "fleet",
+  "prs",
+  "automations",
+  "obsidian",
+  "editor",
+  "terminal",
+  "diff",
+  "settings",
+  "sessions",
+  "cron",
+  "skills",
+  "config",
+  "keys",
+  "analytics",
+  "onboarding",
+  "mcp",
+  "openrouter",
+  "moa",
+];
+
+function isCenterView(value: string): value is CenterView {
+  return CENTER_VIEWS.includes(value as CenterView);
+}
 
 function CenterPane({ view }: { view: CenterView }) {
   switch (view) {
@@ -70,6 +98,8 @@ function CenterPane({ view }: { view: CenterView }) {
       return <McpPane />;
     case "openrouter":
       return <OpenRouterPane />;
+    case "moa":
+      return <MoaPane />;
   }
 }
 
@@ -87,8 +117,14 @@ const WITH_SOURCE_PANEL = new Set<CenterView>(["agent", "editor", "diff"]);
  * Everything routes through the Hermes agent: the center spine IS a per-repo
  * `lol-*` session; the agent mutates the repo and the right panel reflects it.
  */
-export function IDEShell({ onToggleLayout }: { onToggleLayout?: () => void }) {
-  const [view, setView] = useState<CenterView>("agent");
+export function IDEShell({
+  onToggleLayout,
+  initialView = "agent",
+}: {
+  onToggleLayout?: () => void;
+  initialView?: CenterView;
+}) {
+  const [view, setView] = useState<CenterView>(initialView);
   const { active, setActiveWorkspace } = useWorkspace();
   const [activePath, setActivePath] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -127,6 +163,25 @@ export function IDEShell({ onToggleLayout }: { onToggleLayout?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
+  const chooseView = useCallback((next: CenterView) => {
+    setView(next);
+    if (typeof window === "undefined") return;
+    if (next === "moa" && window.location.pathname !== "/moa") {
+      window.history.replaceState({}, "", "/moa");
+    } else if (next !== "moa" && window.location.pathname === "/moa") {
+      window.history.replaceState({}, "", "/");
+    }
+  }, []);
+
+  useEffect(() => {
+    const onNav = (e: Event) => {
+      const tab = (e as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (tab && isCenterView(tab)) chooseView(tab);
+    };
+    window.addEventListener("lo-nav", onNav as EventListener);
+    return () => window.removeEventListener("lo-nav", onNav as EventListener);
+  }, [chooseView]);
+
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: "battlestation-ide",
     panelIds: ["__center", ...(showSource ? ["__source"] : [])],
@@ -136,7 +191,7 @@ export function IDEShell({ onToggleLayout }: { onToggleLayout?: () => void }) {
   return (
     <div className="relative z-[1] flex h-[100dvh] w-full flex-col overflow-hidden">
       <div className="flex min-h-0 w-full flex-1 overflow-hidden">
-        <IDELeftRail view={view} onView={setView} onToggleLayout={onToggleLayout} />
+        <IDELeftRail view={view} onView={chooseView} onToggleLayout={onToggleLayout} />
 
         <main className="relative flex min-w-0 flex-1">
           <Group
