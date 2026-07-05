@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { run, scrubPaths } from "@/lib/exec";
 import { cached, bust } from "@/lib/cache";
+import { resolvedHermesBin } from "@/lib/app-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,7 +75,8 @@ export async function GET(req: Request) {
   if (url.searchParams.get("refresh") === "1") bust(key);
   try {
     const payload = await cached<InsightsPayload>(key, 60_000, async () => {
-      const r = await run(`hermes insights --days ${days}`, { timeoutMs: 20000 });
+      const bin = await resolvedHermesBin();
+      const r = await run(`${bin} insights --days ${days}`, { timeoutMs: 20000 });
       if (!r.ok) {
         throw new Error(scrubPaths(r.stderr || "insights command failed").slice(0, 300));
       }

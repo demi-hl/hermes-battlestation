@@ -21,9 +21,10 @@ export async function GET(req: Request) {
     const diff = await getFileDiff(ref.root, path, staged);
     return NextResponse.json(diff);
   } catch (e) {
+    const message = (e as Error)?.message ?? "diff failed";
     return NextResponse.json(
-      { error: (e as Error)?.message ?? "diff failed" },
-      { status: 500 },
+      { error: message },
+      { status: message.includes("path escapes repo root") ? 400 : 500 },
     );
   }
 }

@@ -548,9 +548,11 @@ export async function getFileDiff(
   filePath: string,
   staged: boolean,
 ): Promise<FileDiff> {
+  const abs = await resolveInRepo(root, filePath);
+  const safePath = path.relative(root, abs) || ".";
   const args = ["diff", "--no-color"];
   if (staged) args.push("--cached");
-  args.push("--", filePath);
+  args.push("--", safePath);
   const res = await git(root, args);
   let patch = res.ok ? res.stdout : "";
 
@@ -561,7 +563,7 @@ export async function getFileDiff(
       "--no-color",
       "--no-index",
       "/dev/null",
-      filePath,
+      safePath,
     ]);
     // --no-index exits 1 when files differ, but still emits a valid patch.
     if (untracked.stdout.trim()) patch = untracked.stdout;
