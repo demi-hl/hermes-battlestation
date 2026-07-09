@@ -17,12 +17,27 @@ interface WorkspaceItem {
   ws: Workspace;
   label: string;
 }
-type Item = ViewItem | WorkspaceItem;
+interface CommandItem {
+  kind: "command";
+  name: string;
+  desc: string;
+  needsInput?: boolean;
+  label: string;
+}
+type Item = ViewItem | WorkspaceItem | CommandItem;
+
+interface LiveCommand {
+  name: string;
+  desc: string;
+  needsInput?: boolean;
+}
 
 /**
- * Cmd+K command palette for the IDE shell. One list, two sections: views
- * (Agent, Kanban, Terminal, …) and workspaces (repo · branch). Filter as you
- * type; Enter / click to jump. Esc closes.
+ * Cmd+K command palette for the IDE shell. Three sections: views (Agent,
+ * Kanban, Terminal, …), agent commands (fleet, orchestrate, goal, … — fetched
+ * LIVE from /api/commands so new Hermes commands appear automatically), and
+ * workspaces (repo · branch). Filter as you type; Enter / click to jump or
+ * stage a command into the agent composer. Esc closes.
  */
 export function CommandPalette({
   open,
@@ -37,9 +52,10 @@ export function CommandPalette({
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const [data, setData] = useState<WorkspacesResponse | null>(null);
+  const [commands, setCommands] = useState<LiveCommand[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load workspaces when first opened.
+  // Load workspaces + live command registry when first opened.
   useEffect(() => {
     if (!open || data) return;
     (async () => {
@@ -53,6 +69,21 @@ export function CommandPalette({
   }, [open, data]);
 
   useEffect(() => {
+    if (!open || commands.length) return;
+    (async () => {
+      try {
+        const res = await fetch("/api/commands", { cache: "no-store" });
+        if (res.ok) {
+          const body = (await res.json()) as { data?: LiveCommand[] };
+          if (Array.isArray(body.data)) setCommands(body.data);
+        }
+      } catch {
+        /* views + workspaces still work */
+      }
+    })();
+  }, [open, commands.length]);
+
+  useEffect(() => {
     if (open) {
       setQuery("");
       setCursor(0);
@@ -63,6 +94,13 @@ export function CommandPalette({
 
   const items = useMemo<Item[]>(() => {
     const views: Item[] = NAV.map((n) => ({ kind: "view", id: n.id, label: n.label }));
+    const cmds: Item[] = commands.map((c) => ({
+      kind: "command" as const,
+      name: c.name,
+      desc: c.desc,
+      needsInput: c.needsInput,
+      label: `/${c.name} — ${c.desc}`,
+    }));
     const workspaces: Item[] = (data?.repos ?? []).flatMap((repo) =>
       repo.workspaces.map((ws) => ({
         kind: "workspace" as const,
@@ -71,17 +109,25 @@ export function CommandPalette({
         label: `${repo.slug} · ${ws.name}`,
       })),
     );
-    const all = [...views, ...workspaces];
+    const all = [...views, ...cmds, ...workspaces];
     const q = query.trim().toLowerCase();
     if (!q) return all;
     return all.filter((it) => it.label.toLowerCase().includes(q));
-  }, [data, query]);
+  }, [data, commands, query]);
 
   const pick = useCallback(
     (it: Item) => {
       if (it.kind === "view") {
         onView(it.id);
-      } else {
+      } else if (it.kind === "command") {
+        // Stage the command in the agent composer, jump to the agent view.
+        onView("agent");
+        window.dispatchEvent(
+          new CustomEvent("battlestation:insert-command", {
+            detail: { command: it.name, needsInput: it.needsInput },
+          }),
+        );
+      } else if (it.kind === "workspace") {
         setActiveWorkspace({ repo: it.repo.slug, path: it.ws.path, branch: it.ws.name });
         onView("agent");
       }
@@ -139,7 +185,13 @@ export function CommandPalette({
           ) : (
             items.map((it, i) => (
               <button
-                key={it.kind === "view" ? `v_${it.id}` : `w_${it.label}`}
+                key={
+                  it.kind === "view"
+                    ? `v_${it.id}`
+                    : it.kind === "command"
+                      ? `c_${it.name}`
+                      : `w_${it.label}`
+                }
                 type="button"
                 onClick={() => pick(it)}
                 onMouseEnter={() => setCursor(i)}
@@ -151,7 +203,7 @@ export function CommandPalette({
                 )}
               >
                 <span className="font-mono-ui w-[72px] shrink-0 text-[0.58rem] uppercase tracking-wider text-text-tertiary">
-                  {it.kind === "view" ? "view" : "workspace"}
+                  {it.kind === "view" ? "view" : it.kind === "command" ? "command" : "workspace"}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{it.label}</span>
               </button>

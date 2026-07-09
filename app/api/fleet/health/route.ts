@@ -198,9 +198,20 @@ async function probeMachines(): Promise<FleetMachine[]> {
     return { peer: hit.p, self: hit.p === self };
   };
 
-  return Promise.all(
-    FLEET.map(async (m: FleetNode) => {
-      const hit = m.match ? findPeer(m.match) : null;
+  // Resolve which tailnet peer each configured node claims BEFORE probing, so
+  // the remaining (unclaimed) peers can be surfaced as status-only aux
+  // machines. This is what makes NEW tailscale devices appear automatically
+  // instead of being silently dropped by the fixed FLEET array.
+  const claimed = new Set<TsPeer>();
+  const hits = FLEET.map((m) => {
+    const hit = m.match ? findPeer(m.match) : null;
+    if (hit) claimed.add(hit.peer);
+    return hit;
+  });
+
+  const known = await Promise.all(
+    FLEET.map(async (m: FleetNode, idx) => {
+      const hit = hits[idx];
       const peer = hit?.peer;
       const isSelf = hit?.self ?? false;
       const lastSeen =
@@ -234,6 +245,34 @@ async function probeMachines(): Promise<FleetMachine[]> {
       } satisfies FleetMachine;
     }),
   );
+
+  // Discover unclaimed tailnet peers → status-only aux machines. Any device
+  // added to the tailnet that no configured node matched shows up here, online
+  // status + OS + last-seen only (no SSH/GPU/agent probe — it's not trusted
+  // fleet infra, just a visible peer). Self is always claimed, so it never
+  // double-renders.
+  const aux: FleetMachine[] = all
+    .filter((p) => p !== self && !claimed.has(p) && normName(p.DNSName || p.HostName))
+    .map((p) => {
+      const lastSeen =
+        p.LastSeen && !p.LastSeen.startsWith("0001-01-01") ? p.LastSeen : null;
+      return {
+        key: `aux-${normName(p.DNSName || p.HostName)}`,
+        display: (p.HostName || normName(p.DNSName)) ?? "unknown",
+        role: "aux" as MachineRole,
+        controlled: false,
+        online: Boolean(p.Online),
+        os: p.OS ?? null,
+        lastSeen,
+        self: false,
+        gpu: null,
+        sys: null,
+        agent: null,
+      } satisfies FleetMachine;
+    })
+    .sort((a, b) => Number(b.online) - Number(a.online) || a.display.localeCompare(b.display));
+
+  return [...known, ...aux];
 }
 
 type Pm2Proc = {
