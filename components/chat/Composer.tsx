@@ -6,25 +6,21 @@ import { motion } from "framer-motion";
 import { SendIcon, CloseIcon } from "@/components/shell/icons";
 import { SparkIcon, StopIcon } from "./icons";
 import { haptic } from "@/components/shell/haptics";
+import { usePolling } from "@/components/usePolling";
 import { cn } from "@/lib/utils";
 
-// Discoverable slash commands. Typing "/" surfaces this menu. Prompt commands
-// (compress/summary/cost) are expanded into instructions in useChat.send;
-// native Hermes commands pass through as real slash prompts.
-type SlashCmd = { name: string; desc: string; action?: boolean; needsInput?: boolean };
-const SLASH_COMMANDS: SlashCmd[] = [
-  { name: "task", desc: "File this as a Kanban card", action: true },
-  { name: "learn", desc: "Distill a reusable skill", needsInput: true },
-  { name: "skills", desc: "Search and manage skills" },
-  { name: "curator", desc: "Skill maintenance" },
-  { name: "busy", desc: "Queue, steer, or interrupt", needsInput: true },
-  { name: "indicator", desc: "Set busy indicator", needsInput: true },
-  { name: "reload-skills", desc: "Re-scan skill registry" },
-  { name: "compress", desc: "Summarize context, free up tokens" },
-  { name: "summary", desc: "Recap decisions and open items" },
-  { name: "cost", desc: "Token usage this session" },
-  { name: "new", desc: "Start a fresh session", action: true },
-  { name: "clear", desc: "Clear this conversation", action: true },
+// Discoverable slash commands. Typing "/" surfaces this menu. APP-LOCAL prompt
+// commands (task/compress/summary/cost) are expanded into instructions in
+// useChat.send and are NOT native Hermes commands, so they live here; every
+// native Hermes command is fetched LIVE from /api/commands (the real CLI
+// registry) so newly-shipped commands appear without editing this file.
+type SlashCmd = { name: string; desc: string; action?: boolean; needsInput?: boolean; category?: string };
+
+const APP_LOCAL_COMMANDS: SlashCmd[] = [
+  { name: "task", desc: "File this as a Kanban card", action: true, category: "App" },
+  { name: "compress", desc: "Summarize context, free up tokens", category: "Session" },
+  { name: "summary", desc: "Recap decisions and open items", category: "App" },
+  { name: "cost", desc: "Token usage this session", category: "App" },
 ];
 
 // Inline mic glyph (same house style as chat/icons.tsx: 24 viewBox,
@@ -102,6 +98,17 @@ export function Composer({
   const [value, setValue] = useState("");
   const [images, setImages] = useState<{ id: string; data: string; mime: string }[]>([]);
   const taRef = useRef<HTMLTextAreaElement>(null);
+
+  // Live command registry (native Hermes commands), merged with app-local ones.
+  // Polled slowly — the registry only changes when Hermes ships a new build.
+  const liveCommands = usePolling<SlashCmd[]>("/api/commands", 300_000);
+  const allCommands: SlashCmd[] = (() => {
+    const live = liveCommands.data ?? [];
+    const localNames = new Set(APP_LOCAL_COMMANDS.map((c) => c.name));
+    // App-local wins on name collision (e.g. compress is expanded app-side).
+    const nativeOnly = live.filter((c) => !localNames.has(c.name));
+    return [...APP_LOCAL_COMMANDS, ...nativeOnly];
+  })();
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Read a File/Blob into a base64 data URL and stage it as a pending image.
@@ -155,7 +162,7 @@ export function Composer({
     value.startsWith("/") && !value.includes(" ") ? value.slice(1).toLowerCase() : null;
   const slashMatches =
     slashQuery !== null
-      ? SLASH_COMMANDS.filter((c) => c.name.startsWith(slashQuery))
+      ? allCommands.filter((c) => c.name.startsWith(slashQuery))
       : [];
   const slashOpen = slashMatches.length > 0;
 
@@ -166,6 +173,20 @@ export function Composer({
   const [recording, setRecording] = useState(false);
   const recognitionRef = useRef<any>(null);
   const recRef = useRef<MediaRecorder | null>(null);
+
+  // Desktop Cmd+K palette can stage a slash command into the draft via a
+  // one-shot window event (no shared store needed). The composer focuses so the
+  // user can add args and hit send. Native command with no args = ready to fire.
+  useEffect(() => {
+    const onInsert = (e: Event) => {
+      const detail = (e as CustomEvent<{ command: string; needsInput?: boolean }>).detail;
+      if (!detail?.command) return;
+      setValue(`/${detail.command}` + (detail.needsInput ? " " : ""));
+      requestAnimationFrame(() => taRef.current?.focus());
+    };
+    window.addEventListener("battlestation:insert-command", onInsert);
+    return () => window.removeEventListener("battlestation:insert-command", onInsert);
+  }, []);
 
   const appendTranscript = (transcript: string) => {
     const t = transcript.trim();
@@ -329,7 +350,7 @@ export function Composer({
     }
     // A bare "/cmd" matching a known command runs that command.
     if (t.startsWith("/") && !t.includes(" ") && images.length === 0) {
-      const hit = SLASH_COMMANDS.find((c) => c.name === t.slice(1).toLowerCase());
+      const hit = allCommands.find((c) => c.name === t.slice(1).toLowerCase());
       if (hit) {
         runCommand(hit);
         return;
