@@ -86,12 +86,22 @@ export function ContextBar() {
   const gatewayTurn = usePolling<{ busy: boolean }>("/api/gateway/turn", 2000);
   const gatewayBusy = gatewayTurn.data?.busy === true;
   const [gatewayTurnStart, setGatewayTurnStart] = useState<number | null>(null);
+  // Debounce the clear: a single failed/stale/backgrounded poll must NOT kill a
+  // running timer. Require TWO consecutive not-busy reads before clearing, so a
+  // transient blip (webview backgrounded on the phone, one dropped poll) keeps
+  // the last-known start instead of flapping the timer off mid-turn.
+  const notBusyStreak = useRef(0);
   useEffect(() => {
-    setGatewayTurnStart((prev) => {
-      if (gatewayBusy) return prev ?? Date.now(); // false→true edge anchors start
-      return null; // turn ended → clear
-    });
-  }, [gatewayBusy]);
+    if (gatewayBusy) {
+      notBusyStreak.current = 0;
+      setGatewayTurnStart((prev) => prev ?? Date.now()); // false→true edge anchors start
+      return;
+    }
+    notBusyStreak.current += 1;
+    if (notBusyStreak.current >= 2) {
+      setGatewayTurnStart(null); // confirmed idle across 2 polls → clear
+    }
+  }, [gatewayBusy, gatewayTurn.data]);
 
   // Effective turn start: an in-app turn wins (exact start), else the
   // gateway-observed start. Drives the timer, glow, and pet run pose alike.
@@ -154,7 +164,7 @@ export function ContextBar() {
   // shows) so the meter reflects the running agent, not just in-app turns.
   const threadsPoll = usePolling<{
     threads?: { sessionTitle?: string; usage?: { used: number; total: number } | null }[];
-  }>("/api/chat/threads", 15_000);
+  }>("/api/chat/threads", 5000);
   const fallbackUsage = useMemo(() => {
     const ts = threadsPoll.data?.threads ?? [];
     const withUsage = ts.filter((t) => t.usage && t.usage.used > 0);
