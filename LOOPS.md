@@ -21,3 +21,13 @@ Prompt:
 
 Source: https://signals.forwardfuture.com/loop-library/loops/accessibility-repair-loop/ (Loop Library #040)
 Saved: 2026-07-17
+
+## 8. Cold-load trimmer loop  [this repo — PWA dashboard, heavy WebP Backdrop hero]
+
+Shrink first-paint download weight WITHOUT altering a single rendered pixel. The dashboard mounts an "alive" Backdrop (filler-bg WebP + warm-glow vignette) that must survive untouched — same quality-preserving mandate as hlmedia. Uses SSIM >= 0.99, not naive pixel-exact (sub-pixel AA noise is expected). Branch-only; respects the publish-hold (never ships).
+
+Prompt:
+> Reduce the data the Battlestation dashboard downloads before its first screen appears. FIRST record a baseline under FIXED conditions (cold cache, same throttle, same viewport, named route set): passing tests (lint + typecheck + build), mobile + desktop screenshots, and compressed transferred bytes actually downloaded on cold load. Use the build report only to suggest candidates. Defer, compress, or remove ONE item, then rebuild and rerun every check under the SAME conditions. Keep it only if tests pass, the after-screenshot matches the baseline at SSIM >= 0.99, and transferred bytes decrease; otherwise revert. NEVER strip or opaque-cover the Backdrop hero/vignette (that regression hid it once). All work on a branch, never main — Battlestation is publish-held; do not deploy or open anything toward the publish gate. Return before/after measurements (bytes + SSIM per change), changes kept, and untested states.
+
+Source: https://signals.forwardfuture.com/loop-library/loops/cold-load-trimmer-loop/ (Loop Library #037)
+Saved: 2026-07-17
