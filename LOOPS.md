@@ -31,3 +31,23 @@ Prompt:
 
 Source: https://signals.forwardfuture.com/loop-library/loops/cold-load-trimmer-loop/ (Loop Library #037)
 Saved: 2026-07-17
+
+## 11. Fresh-clone loop  [this repo — has a documented packaging trap]
+
+Clean-clone onboarding test. CLAUDE.md documents the dropped-standalone-runtime trap (Turbopack drops app-route runtime unless prepare-standalone.cjs runs). This loop clones into a disposable env, follows ONLY the README/build docs, and records every gap — catching exactly that packaging footgun.
+
+Prompt:
+> Clone this repo into a disposable environment and follow ONLY its README/build docs to the documented ready state (build succeeds, standalone server boots, API routes respond). When a step fails or assumes missing knowledge — especially the prepare-standalone packaging step — record the gap, fix the setup or documentation issue, discard the environment, and start again. Carry no dependencies, config, credentials, or repairs between attempts. Verify packaging against the BUNDLED .next/standalone server, not the source server (the only way to catch the dropped-runtime trap). Stop when one uninterrupted fresh clone reaches ready state, progress stalls, or budget ends. Return exact commands, gaps closed, and remaining blockers. Branch-only; publish-held — do not deploy.
+
+Source: https://signals.forwardfuture.com/loop-library/loops/fresh-clone-loop/ (Loop Library #025)
+Saved: 2026-07-17
+
+## 12. Restartable handoff loop  [fleet-wide]
+
+Session-end handoff artifact so the next agent or machine picks up clean without guessing. Writes state, does NOT act.
+
+Prompt:
+> Before ending this session or work period, create a restartable handoff. Record the current goal, changes made, verification evidence, untouched scope, uncertainties, open risks, off-limits areas, and the last decision or gate. Confirm a new human or agent (possibly on a different fleet box) could continue without guessing, then name EXACTLY ONE safe next action and what they must NOT assume. Stop after writing the handoff; do not begin that action.
+
+Source: https://signals.forwardfuture.com/loop-library/loops/restartable-handoff-loop/ (Loop Library #066)
+Saved: 2026-07-17
