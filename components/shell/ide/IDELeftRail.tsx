@@ -32,6 +32,7 @@ import { BranchIcon } from "@/components/shell/icons";
 import type { WorkspacesResponse, RepoSummary, Workspace } from "@/lib/workspace-types";
 
 export type CenterView =
+  | "command"
   | "agent"
   | "kanban"
   | "fleet"
@@ -68,7 +69,13 @@ interface NavGroup {
 // Agent is the spine; the rest are the Hermes tabs, grouped Cursor-style so the
 // rail reads as sections instead of a 19-item flat list.
 export const NAV_GROUPS: NavGroup[] = [
-  { label: null, items: [{ id: "agent", label: "Agent", Icon: ChatIcon }] },
+  {
+    label: null,
+    items: [
+      { id: "command", label: "Command", Icon: ChartIcon },
+      { id: "agent", label: "Agent", Icon: ChatIcon },
+    ],
+  },
   {
     label: "work",
     items: [

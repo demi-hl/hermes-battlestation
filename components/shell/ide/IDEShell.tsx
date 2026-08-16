@@ -28,8 +28,10 @@ import { OnboardingPane } from "@/components/panes/OnboardingPane";
 import { McpPane } from "@/components/panes/McpPane";
 import { OpenRouterPane } from "@/components/panes/OpenRouterPane";
 import { MoaPane } from "@/components/panes/MoaPane";
+import { CommandStatePane } from "@/components/panes/CommandStatePane";
 
 const CENTER_VIEWS: CenterView[] = [
+  "command",
   "agent",
   "kanban",
   "fleet",
@@ -58,6 +60,8 @@ function isCenterView(value: string): value is CenterView {
 
 function CenterPane({ view }: { view: CenterView }) {
   switch (view) {
+    case "command":
+      return <CommandStatePane />;
     case "agent":
       return <ChatHub />;
     case "kanban":
@@ -119,7 +123,7 @@ const WITH_SOURCE_PANEL = new Set<CenterView>(["agent", "editor", "diff"]);
  */
 export function IDEShell({
   onToggleLayout,
-  initialView = "agent",
+  initialView = "command",
 }: {
   onToggleLayout?: () => void;
   initialView?: CenterView;

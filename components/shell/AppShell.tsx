@@ -229,6 +229,7 @@ export function AppShell({ initialTab = DEFAULT_TAB_ID }: { initialTab?: TabId }
   useEffect(() => {
     if (!isDesktop) return;
     const ALL_IDS: TabId[] = [
+      "command",
       "chat",
       "repos",
       "editor",

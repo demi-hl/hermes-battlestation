@@ -22,6 +22,7 @@ import {
   JourneyIcon,
   MoaIcon,
 } from "./icons";
+import { CommandStatePane } from "@/components/panes/CommandStatePane";
 import { TasksHomePane } from "@/components/panes/TasksHomePane";
 import { ChatPane } from "@/components/panes/ChatPane";
 import { ReposPane } from "@/components/panes/ReposPane";
@@ -56,6 +57,7 @@ import { JourneyPane } from "@/components/panes/JourneyPane";
  */
 
 export type TabId =
+  | "command"
   | "tasks"
   | "chat"
   | "repos"
@@ -93,6 +95,7 @@ export interface TabDef {
 }
 
 export const TABS: TabDef[] = [
+  { id: "command", label: "Command", shortLabel: "Command", Icon: ChartIcon, Pane: CommandStatePane },
   { id: "tasks", label: "Tasks", shortLabel: "Tasks", Icon: HomeIcon, Pane: TasksHomePane },
   { id: "chat", label: "Chat", shortLabel: "Chat", Icon: ChatIcon, Pane: ChatPane },
   { id: "repos", label: "Repos", shortLabel: "Repos", Icon: ReposIcon, Pane: ReposPane },
@@ -123,7 +126,7 @@ export const TABS: TabDef[] = [
  *  Tasks is the home; Chat is the agent spine (slot 2 = prime thumb reach);
  *  Sessions/Repos/Kanban are the daily surfaces. Cron, Config, Fleet, etc. live
  *  in "More". Fixed set — no user pinning. To reorder the bar, edit this list. */
-export const PRIMARY_TAB_IDS: TabId[] = ["tasks", "chat", "sessions", "repos", "kanban"];
+export const PRIMARY_TAB_IDS: TabId[] = ["command", "chat", "kanban", "fleet", "sessions"];
 
 export const TAB_MAP: Record<TabId, TabDef> = Object.fromEntries(
   TABS.map((t) => [t.id, t]),
@@ -163,4 +166,4 @@ export const HIDDEN_FROM_MORE: TabId[] = [
  */
 export const ALL_TABS: TabDef[] = [...PRIMARY_TABS, ...SECONDARY_TABS];
 
-export const DEFAULT_TAB_ID: TabId = "tasks";
+export const DEFAULT_TAB_ID: TabId = "command";

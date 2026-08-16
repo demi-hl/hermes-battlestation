@@ -13,12 +13,16 @@ function sq(s: string): string {
 
 // Read the real shared board (SQLite-backed at ~/.hermes/kanban.db). An empty
 // board is a valid result — the pane renders a designed empty state.
-export async function GET() {
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const boardParam = url.searchParams.get("board")?.trim() || "default";
+  const board = /^[a-z0-9][a-z0-9-]{0,63}$/.test(boardParam) ? boardParam : "default";
+  const boardFlag = board === "default" ? "" : `--board ${sq(board)} `;
   const env: ApiEnvelope<KanbanData> = await cached(
-    "kanban",
-    15_000,
+    `kanban:${board}`,
+    url.searchParams.get("refresh") ? 0 : 15_000,
     async () => {
-      const r = await run("hermes kanban ls --json", { timeoutMs: 12000 });
+      const r = await run(`hermes kanban ${boardFlag}ls --json`, { timeoutMs: 12000 });
       if (!r.ok) {
         return {
           data: null,
@@ -37,7 +41,7 @@ export async function GET() {
         };
       }
       return {
-        data: { board: "default", tasks },
+        data: { board, tasks },
         fetchedAt: new Date().toISOString(),
       };
     },
